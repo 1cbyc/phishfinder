@@ -5,7 +5,7 @@ import { reportHref } from "@/lib/reportHref";
 const checks = [
   {
     name: "Reports from people",
-    detail: "Links other people have already reported to PhishFinder.",
+    detail: "PhishFinder’s own list of links reported as phishing.",
   },
   {
     name: "Blocklists",
@@ -93,7 +93,7 @@ export default function Home() {
           <div>
             <h2 className="heading">Found a new one?</h2>
             <p className="mt-8 max-w-[40ch] text-lg leading-relaxed">
-              Send it over so the next person gets a warning.
+              Send it over and we’ll look into it.
             </p>
             <a href={reportHref()} className="button-light mt-6">
               Report a link by email

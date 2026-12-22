@@ -89,8 +89,14 @@ export default function Checker({ sky, children }: { sky: ReactNode; children: R
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: link.url }),
       });
-      if (!response.ok) throw new Error(`Analyze failed: ${response.status}`);
-      setResult(await response.json());
+      const data = await response.json();
+      if (response.ok) {
+        setResult(data);
+      } else if (response.status < 500 && typeof data.error === "string") {
+        setError(data.error); // something the person can act on, such as too many checks
+      } else {
+        throw new Error(`Analyze failed: ${response.status}`);
+      }
     } catch {
       setError("The check didn’t go through, so we can’t say if this link is safe. Try again in a moment.");
     } finally {
