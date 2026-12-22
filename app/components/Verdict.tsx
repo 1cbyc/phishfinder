@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { AnalysisResult } from "@/lib/analysis";
-import { toneOf } from "@/lib/analysis";
+import { blocklistNames, threatNames, toneOf } from "@/lib/analysis";
 import { reportHref } from "@/lib/reportHref";
 
 const WORDS = {
@@ -26,12 +26,6 @@ const WORDS = {
 
 const ONE_FLAG_ADVICE =
   "One VirusTotal scanner flagged this link and no other source we heard from did. That is often a false alarm, but a new scam can start out the same way, so check the name below is the site you expected.";
-
-const THREATS: Record<string, string> = {
-  SOCIAL_ENGINEERING: "phishing",
-  MALWARE: "malware",
-  UNWANTED_SOFTWARE: "unwanted software",
-};
 
 function Check({ name, flagged, children }: { name: string; flagged?: boolean; children: ReactNode }) {
   return (
@@ -76,9 +70,8 @@ export default function Verdict({ result, children }: VerdictProps) {
   const { googleSafeBrowsing: google, virusTotal: vt, internalBlock } = result.report;
   const oneFlag = tone === "safe" && vt?.positives === 1;
   const reported = internalBlock?.source === "User Submission";
-  const blocklists = internalBlock?.source.match(/^Blocklist \((.*)\)$/)?.[1];
   const skipped = "Not needed, the link was already on record";
-  const threats = google?.threatTypes?.map((t) => THREATS[t] ?? t.toLowerCase()) ?? [];
+  const threats = threatNames(google?.threatTypes);
 
   return (
     <div>
@@ -101,7 +94,7 @@ export default function Verdict({ result, children }: VerdictProps) {
           {internalBlock
             ? reported
               ? skipped
-              : `Listed by ${blocklists ?? internalBlock.source}`
+              : `Listed by ${blocklistNames(internalBlock.source)}`
             : "Not listed"}
         </Check>
         <Check name="Google Safe Browsing" flagged={!google?.error && google?.isMalicious}>
@@ -110,7 +103,7 @@ export default function Verdict({ result, children }: VerdictProps) {
             : !google || google.error
               ? "No answer from Google this time"
               : google.isMalicious
-                ? `Flagged${threats.length ? ` for ${Array.from(new Set(threats)).join(", ")}` : ""}`
+                ? `Flagged${threats ? ` for ${threats}` : ""}`
                 : "Not flagged"}
         </Check>
         <Check name="VirusTotal" flagged={!!vt && !vt.error && vt.positives > 0}>

@@ -223,6 +223,28 @@ body {
   cursor: progress;
 }
 
+.raft textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  background: transparent;
+  font-family: var(--font-mono), monospace;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+.raft textarea::placeholder {
+  color: #50636e;
+  opacity: 1;
+}
+
+.raft-tall button {
+  align-self: flex-end;
+  height: 3.5rem;
+}
+
 /* ---------- Readout ---------- */
 
 .readout {
@@ -302,6 +324,14 @@ body {
   .raft input {
     padding: 0 0.625rem;
     font-size: 1.0625rem;
+  }
+
+  .raft-tall {
+    flex-direction: column;
+  }
+
+  .raft-tall button {
+    align-self: stretch;
   }
 
   .raft button {
