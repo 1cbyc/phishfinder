@@ -55,7 +55,7 @@ export const needsFullCheck = ({ verdict, report }: AnalysisResult): boolean =>
   toneOf(verdict) !== "malicious" && !!report.virusTotal?.error;
 
 /** The main reason for a verdict, in one line. */
-export function reasonFor({ verdict, report }: AnalysisResult): string {
+export function reasonFor({ report }: AnalysisResult): string {
   const { googleSafeBrowsing: google, virusTotal: vt, internalBlock } = report;
   if (internalBlock) {
     return internalBlock.source === "User Submission"
@@ -66,14 +66,15 @@ export function reasonFor({ verdict, report }: AnalysisResult): string {
     const threats = threatNames(google.threatTypes);
     return `Flagged by Google${threats ? ` for ${threats}` : ""}`;
   }
-  if (toneOf(verdict) === "idle") return "No answer from Google or VirusTotal";
   if (vt?.total) {
     return `${vt.positives || "None"} of ${vt.total} VirusTotal scanners flagged it`;
   }
-  const rest = !vt?.error
+  const vtAnswer = !vt?.error
     ? "has no result for it"
     : vt.error === NOT_ASKED
       ? "hasn’t been asked"
       : "didn’t answer";
-  return `Not on a blocklist or flagged by Google. VirusTotal ${rest}.`;
+  return !google || google.error
+    ? `Not on a blocklist. Google didn’t answer and VirusTotal ${vtAnswer}.`
+    : `Not on a blocklist or flagged by Google. VirusTotal ${vtAnswer}.`;
 }

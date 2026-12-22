@@ -2,8 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import { needsFullCheck, reasonFor, type AnalysisResult } from "@/lib/analysis";
-import { CheckError, checkLink } from "@/lib/checkLinks";
+import { checkLink, messageFor } from "@/lib/checkLinks";
 import { readLink } from "@/lib/readLink";
+
+const MAX_SHOWN = 160;
 
 interface LinkLineProps {
   url: string;
@@ -13,12 +15,21 @@ interface LinkLineProps {
 
 /** One link in a list: the site it really goes to, then the full address. Never clickable. */
 export function LinkLine({ url, children, actions }: LinkLineProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
   const link = readLink(url);
+  const isCut = url.length > MAX_SHOWN && !isExpanded;
   return (
     <li className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[1fr_minmax(0,24rem)]">
       <div className="min-w-0">
         <p className="break-all font-mono text-xl font-bold sm:text-2xl">{link?.site ?? url}</p>
-        <p className="mt-1 line-clamp-2 break-all font-mono text-base text-white/75">{url}</p>
+        <p className="mt-1 break-all font-mono text-base text-white/75">
+          {isCut ? `${url.slice(0, MAX_SHOWN)}…` : url}
+        </p>
+        {isCut && (
+          <button type="button" className="link mt-1" onClick={() => setIsExpanded(true)}>
+            Show the whole link
+          </button>
+        )}
         {link?.notes.map((note) => (
           <p key={note} className="mt-2 max-w-[60ch]">
             {note}
@@ -64,8 +75,7 @@ export default function ResultRow({ result, onChange, heading, canRepeat, onRemo
           : "Checked just now.",
       );
     } catch (error) {
-      if (!(error instanceof CheckError)) throw error;
-      setMessage(error.message);
+      setMessage(messageFor(error));
     } finally {
       setIsChecking(false);
     }

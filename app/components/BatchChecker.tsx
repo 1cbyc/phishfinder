@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toneOf, type AnalysisResult, type BatchItem, type Tone } from "@/lib/analysis";
-import { CheckError, checkLinks } from "@/lib/checkLinks";
+import { checkLinks, messageFor } from "@/lib/checkLinks";
 import { findLinks, MAX_BATCH } from "@/lib/linkList";
 import PageSky from "./PageSky";
 import ResultRow, { LinkLine } from "./ResultRow";
@@ -57,8 +57,7 @@ export default function BatchChecker({ children }: { children: ReactNode }) {
     try {
       setItems(await checkLinks(links.map((link) => link.url)));
     } catch (error) {
-      if (!(error instanceof CheckError)) throw error;
-      setError(error.message);
+      setError(messageFor(error));
     } finally {
       setIsLoading(false);
     }
@@ -153,7 +152,7 @@ export default function BatchChecker({ children }: { children: ReactNode }) {
                       />
                     ) : (
                       <LinkLine key={item.input} url={item.input}>
-                        <p>This couldn’t be read as a web address.</p>
+                        <p>This is too long or isn’t a web address, so it wasn’t checked.</p>
                       </LinkLine>
                     ),
                   )}

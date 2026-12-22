@@ -23,7 +23,20 @@ test("findLinks reads lists and drops repeats", () => {
     "https://c.com/2",
     "https://a.dev",
   ]);
-  assert.deepEqual(urls("http://192.168.0.1/login"), ["http://192.168.0.1/login"]);
+  assert.deepEqual(urls("a.com http://a.com/ http://a.com/#top"), ["http://a.com"]);
+  assert.deepEqual(urls("192.168.0.1/login or http://[::1] or (http://[::1]/x)"), [
+    "http://192.168.0.1/login",
+    "http://[::1]",
+    "http://[::1]/x",
+  ]);
+});
+
+test("findLinks reads the address of a Markdown link", () => {
+  assert.deepEqual(urls("See [your bank](https://evil.com/path) or [b.com](https://c.com)."), [
+    "https://evil.com/path",
+    "http://b.com",
+    "https://c.com",
+  ]);
 });
 
 const stored = new Map<string, string>();

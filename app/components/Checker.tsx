@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { AnalysisResult } from "@/lib/analysis";
 import { toneOf } from "@/lib/analysis";
-import { CheckError, checkLink } from "@/lib/checkLinks";
+import { checkLink, messageFor } from "@/lib/checkLinks";
 import { readLink } from "@/lib/readLink";
 import LinkReadout from "./LinkReadout";
 import Scene from "./Scene";
@@ -68,8 +68,7 @@ export default function Checker({ sky, children }: { sky: ReactNode; children: R
     try {
       setResult(await checkLink(link.url));
     } catch (error) {
-      if (!(error instanceof CheckError)) throw error;
-      setError(error.message);
+      setError(messageFor(error));
     } finally {
       setIsLoading(false);
     }
