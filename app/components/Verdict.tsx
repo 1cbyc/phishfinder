@@ -25,7 +25,7 @@ const WORDS = {
 };
 
 const ONE_FLAG_ADVICE =
-  "One VirusTotal scanner flagged this link and nothing else did. That is often a false alarm, but a new scam can start out the same way, so check the name below is the site you expected.";
+  "One VirusTotal scanner flagged this link and no other source we heard from did. That is often a false alarm, but a new scam can start out the same way, so check the name below is the site you expected.";
 
 const THREATS: Record<string, string> = {
   SOCIAL_ENGINEERING: "phishing",
