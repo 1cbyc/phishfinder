@@ -9,20 +9,11 @@ interface Counter {
   expiresAt: Date;
 }
 
-/**
- * Reads the address from the header that the current host sets itself, because
- * visitors can send any other one. Without it, all requests share one limit.
- */
 function clientIp(request: Request): string {
   const header = process.env.VERCEL ? "x-real-ip" : "cf-connecting-ip";
   return request.headers.get(header) || "unknown";
 }
 
-/**
- * Counts this request against a per-visitor limit. Returns the response to
- * send when the visitor is over it, or null when the request can go ahead.
- * Old counters are removed by the TTL index that the daily job creates.
- */
 export async function overLimit(
   db: Db,
   request: Request,
@@ -48,8 +39,6 @@ export async function overLimit(
   );
 }
 
-// Covers only requests that use the Google and VirusTotal quotas, which every
-// visitor shares.
 const LIVE_SCANS_PER_DAY = 100;
 
 export const overLiveScanLimit = (db: Db, request: Request): Promise<NextResponse | null> =>

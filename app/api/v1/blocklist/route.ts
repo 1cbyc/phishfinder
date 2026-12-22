@@ -3,7 +3,6 @@ import { connectToMongo } from '@/lib/mongodb';
 
 const DB_NAME = process.env.DB_NAME || 'phishdetect';
 const COLLECTION_NAME = 'source_blocklists';
-// MongoDB's default batches can reach 16 MB, too much for a Worker to hold.
 const EXPORT_BATCH_SIZE = 2000;
 
 interface RowFormat {
@@ -13,7 +12,6 @@ interface RowFormat {
   format: (doc: Document) => string;
 }
 
-/** Streams cursor results as text, then closes the connection. */
 function streamRows(client: MongoClient, cursor: FindCursor, row: RowFormat): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let rowCount = 0;
@@ -90,8 +88,6 @@ export async function GET(request: Request) {
       return Response.json(stats);
     }
 
-    // Sorting every row by updatedAt exceeds MongoDB's sort memory limit, so the
-    // full export uses the _id index instead (most recently added first).
     const cursor = (limit > 0
       ? collection.find(query).sort({ updatedAt: -1 }).limit(limit)
       : collection.find(query).sort({ _id: -1 })
@@ -103,8 +99,6 @@ export async function GET(request: Request) {
       return Response.json({ error: 'Invalid format. Use: json, txt, hosts' }, { status: 400 });
     }
 
-    // The full list is too large to hold in memory, so stream it. The stream
-    // takes over closing the connection.
     let stream: ReadableStream<Uint8Array>;
     if (format === 'json') {
       stream = streamRows(mongoClient, cursor, {

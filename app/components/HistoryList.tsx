@@ -16,7 +16,6 @@ const when = (time: string) =>
   new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export default function HistoryList() {
-  // null until the browser's storage has been read, which the server can't do
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [confirming, setConfirming] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -29,16 +28,14 @@ export default function HistoryList() {
       setEntries(saved);
     };
     load();
-    window.addEventListener("storage", load); // changed in another tab
+    window.addEventListener("storage", load);
     return () => window.removeEventListener("storage", load);
   }, []);
 
   if (!entries) return null;
 
   const update = (result: AnalysisResult) => {
-    // The check was still running when the link was removed, and saved it again
     if (removed.current.has(result.url)) return removeFromHistory(result.url);
-    // Kept in place, so the row doesn't jump away from the person who clicked it
     setEntries(
       (current) =>
         current?.map((entry) =>

@@ -9,7 +9,6 @@ const shortDate = (date: string) =>
 const describe = ({ date, checked, flagged }: Day) =>
   `${shortDate(date)}: ${checked.toLocaleString("en-GB")} checked, ${flagged.toLocaleString("en-GB")} flagged`;
 
-/** One column per day. Point at a day, or open the table, for its numbers. */
 export default function DailyChart({ days }: { days: Day[] }) {
   const [picked, setPicked] = useState<Day | null>(null);
   const shown = picked ?? days[days.length - 1];

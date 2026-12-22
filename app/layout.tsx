@@ -2,8 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
-// Atkinson Hyperlegible is drawn so that l, I, 1, O and 0 can't be confused,
-// which is exactly how look-alike links fool people.
 const sans = localFont({
   src: "./fonts/atkinson/AtkinsonHyperlegibleNext.woff2",
   weight: "200 800",

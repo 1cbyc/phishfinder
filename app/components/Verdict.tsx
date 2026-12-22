@@ -36,7 +36,6 @@ function Check({ name, flagged, children }: { name: string; flagged?: boolean; c
   );
 }
 
-/** One tick per VirusTotal scanner; the ones that flagged the link stand up. */
 function ScannerTicks({ positives, total }: { positives: number; total: number }) {
   return (
     <div className="mt-3 flex h-7 max-w-lg items-end gap-[2px]" aria-hidden="true">
@@ -60,7 +59,6 @@ function when(result: AnalysisResult) {
 
 interface VerdictProps {
   result: AnalysisResult;
-  /** The link readout, shown between the verdict and the evidence. */
   children: ReactNode;
 }
 

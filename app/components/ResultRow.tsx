@@ -13,7 +13,6 @@ interface LinkLineProps {
   actions?: ReactNode;
 }
 
-/** One link in a list: the site it really goes to, then the full address. Never clickable. */
 export function LinkLine({ url, children, actions }: LinkLineProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const link = readLink(url);
@@ -49,9 +48,7 @@ export function LinkLine({ url, children, actions }: LinkLineProps) {
 interface ResultRowProps {
   result: AnalysisResult;
   onChange: (result: AnalysisResult) => void;
-  /** Shown above the reason, such as the verdict and time in the history. */
   heading?: ReactNode;
-  /** Offer another check even when this one was complete. */
   canRepeat?: boolean;
   onRemove?: () => void;
 }

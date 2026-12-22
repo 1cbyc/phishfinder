@@ -1,11 +1,9 @@
 import type { AnalysisResult } from "./analysis.ts";
 
-// Checked links are private, so they are kept in this browser and never sent anywhere.
 const KEY = "phishfinder.history";
 export const MAX_HISTORY = 200;
 
 export interface HistoryEntry {
-  /** When this visitor checked it, which can be later than `result.scannedAt`. */
   checkedAt: string;
   result: AnalysisResult;
 }
@@ -17,7 +15,6 @@ const isEntry = (entry: any): entry is HistoryEntry =>
   typeof entry.result.report === "object" &&
   entry.result.report !== null;
 
-/** Newest first. Empty if the browser blocks storage. */
 export function readHistory(): HistoryEntry[] {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "[]");
@@ -32,11 +29,9 @@ function write(entries: HistoryEntry[]) {
     if (entries.length) localStorage.setItem(KEY, JSON.stringify(entries));
     else localStorage.removeItem(KEY);
   } catch {
-    // Storage is full or blocked. Checking links still works without it.
   }
 }
 
-/** Puts new results on top. A link checked before moves up instead of repeating. */
 export function saveToHistory(results: AnalysisResult[]) {
   const checkedAt = new Date().toISOString();
   const fresh = results.map((result) => ({ checkedAt, result }));

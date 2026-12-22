@@ -3,14 +3,11 @@ import { toneOf } from "./analysis.ts";
 
 const STATS_COLLECTION = "scan_stats";
 
-/** One day's totals. Holds no links and nothing about who checked them. */
 export interface DayTotals {
-  /** The day in UTC, e.g. "2026-12-22". */
   _id: string;
   safe?: number;
   suspicious?: number;
   malicious?: number;
-  /** Checks that couldn't reach a verdict. */
   idle?: number;
 }
 
@@ -23,7 +20,6 @@ export interface Day {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dateKey = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-/** Adds to today's totals. Never fails, so that a scan can't fail over its count. */
 export async function countVerdicts(db: Db, verdicts: string[]): Promise<void> {
   const counts: Record<string, number> = {};
   for (const verdict of verdicts) {
@@ -44,7 +40,6 @@ export async function countVerdicts(db: Db, verdicts: string[]): Promise<void> {
 export const readTotals = (db: Db): Promise<DayTotals[]> =>
   db.collection<DayTotals>(STATS_COLLECTION).find().sort({ _id: 1 }).toArray();
 
-/** Every day up to today, at most `limit` of them, including days with no checks. */
 export function recentDays(totals: DayTotals[], limit: number, now = Date.now()): Day[] {
   if (totals.length === 0) return [];
   const byDate = new Map(totals.map((day) => [day._id, day]));
