@@ -40,7 +40,7 @@ Known phishing and malicious domains are immediately flagged as **Malicious** fr
 - **Smart Caching** - 24-hour cache with on-demand refresh
 - **Privacy First** - No secrets stored, open-source code
 - **Detailed Reports** - See exactly why a URL is flagged
-- **Modern UI** - Clean, responsive design with dark theme 
+- **Link reader** - Picks out the site a link really leads to as you type, before anything is sent
 
 ## What I would do later
 
