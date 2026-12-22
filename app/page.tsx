@@ -114,7 +114,7 @@ export default function Home() {
             </a>
             <a
               className="link"
-              href="https://github.com/1cbyc/phishfinder.pro"
+              href="https://github.com/1cbyc/phishfinder"
               target="_blank"
               rel="noopener noreferrer"
             >
