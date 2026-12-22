@@ -76,7 +76,7 @@ The aggregated blocklist includes:
 - **Backend**: Next.js API Routes
 - **Database**: MongoDB (caching & blocklist storage)
 - **APIs**: Google Safe Browsing, VirusTotal
-- **Deployment**: Vercel
+- **Deployment**: Cloudflare Workers (`npm run deploy`)
 - Archived the initial Python version from 2023
 
 ## Project Notes
