@@ -91,7 +91,7 @@ export default function Verdict({ result, children }: VerdictProps) {
 
       <dl className="mt-14 divide-y divide-white/25 border-y border-white/25 text-lg">
         <Check name="Reports from people" flagged={reported}>
-          {reported ? "Reported as phishing" : "No reports"}
+          {reported ? "On our list of reported links" : "Not on our list"}
         </Check>
         <Check name="Blocklists" flagged={!!internalBlock && !reported}>
           {internalBlock
@@ -100,7 +100,7 @@ export default function Verdict({ result, children }: VerdictProps) {
               : `Listed by ${blocklists ?? internalBlock.source}`
             : "Not listed"}
         </Check>
-        <Check name="Google Safe Browsing" flagged={google?.isMalicious}>
+        <Check name="Google Safe Browsing" flagged={!google?.error && google?.isMalicious}>
           {internalBlock
             ? skipped
             : !google || google.error
@@ -109,10 +109,12 @@ export default function Verdict({ result, children }: VerdictProps) {
                 ? `Flagged${threats.length ? ` for ${Array.from(new Set(threats)).join(", ")}` : ""}`
                 : "Not flagged"}
         </Check>
-        <Check name="VirusTotal" flagged={!!vt && vt.positives > 0}>
+        <Check name="VirusTotal" flagged={!!vt && !vt.error && vt.positives > 0}>
           {internalBlock ? (
             skipped
-          ) : !vt || vt.error || !vt.total ? (
+          ) : vt?.error ? (
+            "No answer from VirusTotal this time"
+          ) : !vt?.total ? (
             "No scan on file for this link"
           ) : (
             <>
