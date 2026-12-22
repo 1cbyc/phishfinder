@@ -89,9 +89,11 @@ export async function GET(request: Request) {
       return NextResponse.json(stats);
     }
 
-    const cursor = collection.find(query).sort({ updatedAt: -1 });
+    // Sorting the whole collection exceeds MongoDB's sort memory limit, so only
+    // limited requests come back newest first.
+    const cursor = collection.find(query);
     if (limit > 0) {
-      cursor.limit(limit);
+      cursor.sort({ updatedAt: -1 }).limit(limit);
     }
 
     if (!['json', 'txt', 'plain', 'hosts'].includes(format)) {

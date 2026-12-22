@@ -4,21 +4,19 @@ import handler from "./.open-next/worker.js";
 
 interface Env {
   CRON_SECRET: string;
-}
-
-interface Context {
-  waitUntil(promise: Promise<unknown>): void;
-  passThroughOnException(): void;
+  WORKER_SELF_REFERENCE: { fetch(request: Request): Promise<Response> };
 }
 
 const worker = {
   fetch: handler.fetch,
 
-  async scheduled(_event: unknown, env: Env, ctx: Context) {
+  async scheduled(_event: unknown, env: Env) {
     const request = new Request("https://phishfinder.nsisong.com/api/cron/update-blocklist", {
       headers: { authorization: `Bearer ${env.CRON_SECRET}` },
     });
-    const response: Response = await handler.fetch(request, env, ctx);
+    // Placement applies only to fetch(), so call this Worker through its binding
+    // to run the job close to the database.
+    const response = await env.WORKER_SELF_REFERENCE.fetch(request);
     const body = await response.text();
     if (!response.ok) {
       throw new Error(`Blocklist update failed (${response.status}): ${body}`);
