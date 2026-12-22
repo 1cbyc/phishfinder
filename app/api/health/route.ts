@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import type { MongoClient } from "mongodb";
+import { connectToMongo } from "@/lib/mongodb";
 
 export async function GET() {
   try {
@@ -27,9 +28,10 @@ export async function GET() {
     let blocklistCount = 0;
     let submissionsCount = 0;
     let dbError = null;
+    let mongoClient: MongoClient | undefined;
 
     try {
-      const mongoClient = await clientPromise;
+      mongoClient = await connectToMongo();
       const db = mongoClient.db(process.env.DB_NAME || "phishdetect");
 
       // Perform a simple ping to verify connectivity
@@ -41,6 +43,8 @@ export async function GET() {
     } catch (error: any) {
       dbStatus = "disconnected";
       dbError = error.message;
+    } finally {
+      await mongoClient?.close();
     }
 
     // 3. Determine overall health status

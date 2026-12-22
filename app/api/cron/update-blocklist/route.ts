@@ -1,9 +1,11 @@
 import { NextResponse, NextRequest } from 'next/server';
-import clientPromise from '@/lib/mongodb';
+import type { MongoClient } from 'mongodb';
+import { connectToMongo } from '@/lib/mongodb';
 import axios from 'axios';
 
 const DB_NAME = process.env.DB_NAME || 'phishdetect';
 const COLLECTION_NAME = 'source_blocklists';
+const BULK_WRITE_SIZE = 2000;
 
 const normalizeDomain = (domain: string): string => {
   return domain.toLowerCase().trim().replace(/^www\./, '');
@@ -84,29 +86,26 @@ const blocklistSources = [
 ];
 
 export async function GET(request: NextRequest) {
-  // 1. Security Check: Ensure this endpoint is only called by Vercel's Cron service
-  // Check for Vercel Cron header OR the custom secret
-  const vercelCron = request.headers.get('x-vercel-signature');
+  let mongoClient: MongoClient | undefined;
+  // 1. Security check: the scheduled handler in custom-worker.ts sends CRON_SECRET
+  const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get('authorization');
-  
-  // Allow either Vercel's signature or our custom bearer token
-  const isVercelCron = !!vercelCron;
-  const isValidAuth = authHeader === `Bearer ${process.env.CRON_SECRET}`;
-  
-  if (!isVercelCron && !isValidAuth) {
+
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    const mongoClient = await clientPromise;
+    mongoClient = await connectToMongo();
     const db = mongoClient.db(DB_NAME);
     const collection = db.collection(COLLECTION_NAME);
 
     let totalDomainsAdded = 0;
     const summary = [];
 
-    // 2. Fetch and process each blocklist source in parallel for speed
-    const sourcePromises = blocklistSources.map(async (source) => {
+    // 2. Fetch and process each blocklist source one at a time, which
+    // keeps memory within a Worker's 128 MB
+    for (const source of blocklistSources) {
       try {
         console.log(`Fetching blocklist from ${source.name}...`);
         const response = await axios.get(source.url, {
@@ -120,76 +119,57 @@ export async function GET(request: NextRequest) {
 
         if (!Array.isArray(domains) || domains.length === 0) {
           console.warn(`No domains found or invalid format for source: ${source.name}`);
-          return {
+          summary.push({
             source: source.name,
             domains_found: 0,
             new_domains_added: 0,
             warning: 'No valid domains parsed',
-          };
+          });
+          continue;
         }
 
         const uniqueDomains = [...new Set(domains)].filter(d => d && d.length > 0);
 
-        // 3. Prepare bulk database operations to be efficient
-        const bulkOps = uniqueDomains.map(domain => ({
-          updateOne: {
-            filter: { domain: domain },
-            update: {
-              $setOnInsert: {
-                domain: domain,
-                createdAt: new Date(),
+        // 3. Write to the database in batches
+        let domainsAdded = 0;
+        for (let i = 0; i < uniqueDomains.length; i += BULK_WRITE_SIZE) {
+          const now = new Date();
+          const result = await collection.bulkWrite(
+            uniqueDomains.slice(i, i + BULK_WRITE_SIZE).map(domain => ({
+              updateOne: {
+                filter: { domain },
+                update: {
+                  $setOnInsert: { domain, createdAt: now },
+                  $addToSet: { sources: source.name },
+                  $set: { updatedAt: now },
+                },
+                upsert: true,
               },
-              $addToSet: {
-                sources: source.name,
-              },
-              $set: {
-                updatedAt: new Date(),
-              },
-            },
-            upsert: true,
-          },
-        }));
-
-        // 4. Execute the bulk write to the database
-        const result = await collection.bulkWrite(bulkOps);
-        const domainsAdded = result.upsertedCount;
+            })),
+            { ordered: false },
+          );
+          domainsAdded += result.upsertedCount;
+        }
+        totalDomainsAdded += domainsAdded;
 
         console.log(`Finished processing ${source.name}. Found ${uniqueDomains.length} domains, added ${domainsAdded} new ones.`);
 
-        return {
+        summary.push({
           source: source.name,
           domains_found: uniqueDomains.length,
           new_domains_added: domainsAdded,
           total_processed: uniqueDomains.length,
-        };
-
+        });
       } catch (error: any) {
         console.error(`Failed to process source ${source.name}:`, error.message);
-        return {
-          source: source.name,
-          error: error.message || 'Failed to fetch or process list.'
-        };
-      }
-    });
-
-    // Wait for all sources to complete
-    const results = await Promise.allSettled(sourcePromises);
-    
-    for (const result of results) {
-      if (result.status === 'fulfilled') {
-        summary.push(result.value);
-        if (result.value.new_domains_added) {
-          totalDomainsAdded += result.value.new_domains_added;
-        }
-      } else {
         summary.push({
-          source: 'Unknown',
-          error: result.reason?.message || 'Unknown error'
+          source: source.name,
+          error: error.message || 'Failed to fetch or process list.',
         });
       }
     }
 
-    // 5. Return a summary of the operation
+    // 4. Return a summary of the operation
     return NextResponse.json({
       message: `Blocklist update complete. Total new domains added: ${totalDomainsAdded}.`,
       summary,
@@ -201,5 +181,7 @@ export async function GET(request: NextRequest) {
       { error: "An internal server error occurred." },
       { status: 500 },
     );
+  } finally {
+    await mongoClient?.close();
   }
 }
