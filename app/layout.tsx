@@ -1,22 +1,35 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
-const grotesk = localFont({
-  src: [
-    { path: "./fonts/grotesk/SpaceGrotesk-Regular.woff", weight: "400", style: "normal" },
-    { path: "./fonts/grotesk/SpaceGrotesk-Medium.woff", weight: "500", style: "normal" },
-  ],
+// Atkinson Hyperlegible is drawn so that l, I, 1, O and 0 can't be confused,
+// which is exactly how look-alike links fool people.
+const sans = localFont({
+  src: "./fonts/atkinson/AtkinsonHyperlegibleNext.woff2",
+  weight: "200 800",
+  variable: "--font-sans",
   display: "swap",
 });
 
+const mono = localFont({
+  src: "./fonts/atkinson/AtkinsonHyperlegibleMono.woff2",
+  weight: "200 800",
+  variable: "--font-mono",
+  display: "swap",
+});
+
+const description =
+  "Paste a link to see which site it really leads to, and whether it is known for phishing or malware.";
+
 export const metadata: Metadata = {
-  title: "PhishFinder",
-  description: "Multi-source phishing URL analysis with clear verdicts.",
-  icons: {
-    icon: "/logo.png",
-  },
+  metadataBase: new URL("https://phishfinder.nsisong.com"),
+  title: "PhishFinder: check a link before you open it",
+  description,
+  openGraph: { title: "See what’s under a link before you open it", description, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
+
+export const viewport: Viewport = { themeColor: "#d5e6ea" };
 
 export default function RootLayout({
   children,
@@ -24,34 +37,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${grotesk.className} flex flex-col min-h-screen bg-slate-950`}>
-        <main className="flex-grow">{children}</main>
-        <footer className="w-full p-5 mt-auto text-sm text-slate-300 bg-slate-950/80 border-t border-white/5">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <span className="text-slate-400">© 2023 - Isaac Emmanuel</span>
-            <div className="flex flex-wrap items-center justify-center gap-3 text-slate-300">
-              <a
-                href="https://nsisong.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                My Portfolio
-              </a>
-              <span className="text-slate-600">|</span>
-              <a
-                href="https://nsisonglabs.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                My Agency
-              </a>
-            </div>
-          </div>
-        </footer>
-      </body>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }
