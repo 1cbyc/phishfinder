@@ -152,7 +152,7 @@ export default function Checker({ sky, children }: { sky: ReactNode; children: R
             <div role="status" className="sr-only">
               {isLoading
                 ? "Checking the link"
-                : spokenSite && !result
+                : spokenSite && spokenSite === site && !result
                   ? `This link goes to ${spokenSite}`
                   : ""}
             </div>

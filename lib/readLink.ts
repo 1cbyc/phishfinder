@@ -40,7 +40,7 @@ export function readLink(input: string): LinkReading | null {
 
   const host = parsed.hostname;
   const { domain, subdomain, isIp } = parse(host, { allowPrivateDomains: true });
-  if (!isIp && !HOSTNAME.test(host)) return null;
+  if (!isIp && (!HOSTNAME.test(host) || host.replace(/\.$/, "").length > 253)) return null;
 
   const site = domain ?? host;
   const user = parsed.username || parsed.password

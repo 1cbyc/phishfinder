@@ -115,7 +115,7 @@ export default function Verdict({ result, children }: VerdictProps) {
           ) : vt?.error ? (
             "No answer from VirusTotal this time"
           ) : !vt?.total ? (
-            "No scan on file for this link"
+            "No result for this link"
           ) : (
             <>
               {vt.positives === 0
