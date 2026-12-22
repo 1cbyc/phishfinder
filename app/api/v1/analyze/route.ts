@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import type { MongoClient } from "mongodb";
+import { connectToMongo } from "@/lib/mongodb";
 import { checkGoogleSafeBrowsing } from "@/lib/googleSafeBrowsing";
 import { checkVirusTotal } from "@/lib/virusTotal";
 
@@ -26,6 +27,7 @@ const getDomain = (url: string): string | null => {
 };
 
 export async function POST(request: Request) {
+  let mongoClient: MongoClient | undefined;
   try {
     const body = await request.json();
     let { url } = body;
@@ -42,7 +44,7 @@ export async function POST(request: Request) {
       url = "http://" + url;
     }
 
-    const mongoClient = await clientPromise;
+    mongoClient = await connectToMongo();
     const db = mongoClient.db(DB_NAME);
 
     // --- 1. Check Internal Intelligence First ---
@@ -170,5 +172,7 @@ export async function POST(request: Request) {
       { error: "An internal server error occurred." },
       { status: 500 },
     );
+  } finally {
+    await mongoClient?.close();
   }
 }
