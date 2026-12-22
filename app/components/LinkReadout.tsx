@@ -1,12 +1,13 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { LinkReading } from "@/lib/readLink";
 
 const MAX_TAIL = 140;
 
 /** Shows the site a link really leads to, large, then the full link with the rest dimmed. */
 export default function LinkReadout({ label, link }: { label: string; link: LinkReading }) {
-  const tail =
-    link.after.length > MAX_TAIL ? `${link.after.slice(0, MAX_TAIL)}…` : link.after;
+  const [expandedUrl, setExpandedUrl] = useState<string | null>(null);
+  const isCut = link.after.length > MAX_TAIL && expandedUrl !== link.url;
+  const tail = isCut ? `${link.after.slice(0, MAX_TAIL)}…` : link.after;
 
   return (
     <div>
@@ -21,6 +22,11 @@ export default function LinkReadout({ label, link }: { label: string; link: Link
         </strong>
         {tail}
       </p>
+      {isCut && (
+        <button type="button" className="link mt-2 text-lg" onClick={() => setExpandedUrl(link.url)}>
+          Show the whole link
+        </button>
+      )}
       {link.notes.map((note) => (
         <p key={note} className="mt-4 max-w-[60ch] text-lg">
           {note}

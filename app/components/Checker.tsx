@@ -38,6 +38,7 @@ export default function Checker({ sky, children }: { sky: ReactNode; children: R
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [spokenSite, setSpokenSite] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const link = useMemo(() => readLink(text), [text]);
@@ -53,6 +54,15 @@ export default function Checker({ sky, children }: { sky: ReactNode; children: R
       heading.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
     }
   }, [result]);
+
+  // Read the site out once typing pauses, not on every keystroke.
+  const site = link?.site;
+  useEffect(() => {
+    setSpokenSite("");
+    if (!site) return;
+    const timer = setTimeout(() => setSpokenSite(site), 900);
+    return () => clearTimeout(timer);
+  }, [site]);
 
   const reset = () => {
     setText("");
@@ -134,7 +144,11 @@ export default function Checker({ sky, children }: { sky: ReactNode; children: R
             </form>
 
             <div role="status" className="sr-only">
-              {isLoading ? "Checking the link" : ""}
+              {isLoading
+                ? "Checking the link"
+                : spokenSite && !result
+                  ? `This link goes to ${spokenSite}`
+                  : ""}
             </div>
             {error && (
               <p id="scan-error" role="alert" className="mt-6 max-w-[58ch] text-xl font-bold">
