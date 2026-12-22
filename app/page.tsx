@@ -1,5 +1,6 @@
-import Bobber from "./components/Bobber";
 import Checker from "./components/Checker";
+import SiteFooter from "./components/SiteFooter";
+import SiteHeader from "./components/SiteHeader";
 import { reportHref } from "@/lib/reportHref";
 
 const checks = [
@@ -25,15 +26,7 @@ const checks = [
 function Sky() {
   return (
     <div className="wrap">
-      <header className="flex items-center gap-8 pt-6 sm:pt-8">
-        <a href="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-          <Bobber className="h-9 w-auto" />
-          PhishFinder
-        </a>
-        <a href="#checks" className="link">
-          How it checks
-        </a>
-      </header>
+      <SiteHeader />
       <div className="pb-24 pt-16 sm:pb-32 sm:pt-24">
         <h1 className="max-w-[13ch] text-balance text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-7xl lg:text-[5.5rem]">
           See what’s under a link before you open it.
@@ -67,7 +60,8 @@ export default function Home() {
           </ol>
           <p className="mt-12 max-w-[62ch] text-lg leading-relaxed text-white/85">
             A match in the first two settles it, so the check stops there. Answers from Google and
-            VirusTotal are saved for 24 hours, along with the link you checked.
+            VirusTotal are saved for 24 hours, along with the link you checked. Your history stays in
+            this browser, and the public totals only count verdicts.
           </p>
         </div>
       </section>
@@ -102,27 +96,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="deeper-3 py-10">
-        <div className="wrap flex flex-wrap justify-between gap-x-10 gap-y-4">
-          <p>© 2023 Isaac Emmanuel</p>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-3">
-            <a className="link" href="https://nsisong.com" target="_blank" rel="noopener noreferrer">
-              My portfolio
-            </a>
-            <a className="link" href="https://nsisonglabs.com" target="_blank" rel="noopener noreferrer">
-              My agency
-            </a>
-            <a
-              className="link"
-              href="https://github.com/1cbyc/phishfinder"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Source code
-            </a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </Checker>
   );
 }
