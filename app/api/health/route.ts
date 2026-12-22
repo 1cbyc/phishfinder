@@ -3,7 +3,6 @@ import clientPromise from "@/lib/mongodb";
 
 export async function GET() {
   try {
-    // 1. Check critical environment variables
     const requiredEnvVars = [
       "GOOGLE_SAFE_BROWSING_API_KEY",
       "VIRUSTOTAL_API_KEY",
@@ -22,7 +21,6 @@ export async function GET() {
       }
     });
 
-    // 2. Check database connectivity
     let dbStatus = "connected";
     let blocklistCount = 0;
     let submissionsCount = 0;
@@ -32,10 +30,8 @@ export async function GET() {
       const mongoClient = await clientPromise;
       const db = mongoClient.db(process.env.DB_NAME || "phishdetect");
 
-      // Perform a simple ping to verify connectivity
       await db.admin().ping();
 
-      // Count documents in our intelligence collections
       blocklistCount = await db.collection("source_blocklists").countDocuments();
       submissionsCount = await db.collection("user_submissions").countDocuments();
     } catch (error: any) {
@@ -43,10 +39,8 @@ export async function GET() {
       dbError = error.message;
     }
 
-    // 3. Determine overall health status
     const isHealthy = dbStatus === "connected" && missingEnvVars.length === 0;
 
-    // 4. Return health status
     const response = {
       status: isHealthy ? "healthy" : "unhealthy",
       timestamp: new Date().toISOString(),
