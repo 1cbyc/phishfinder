@@ -22,9 +22,58 @@ export interface AnalysisResult {
   };
 }
 
+/** One link's answer from the batch endpoint. */
+export type BatchItem =
+  | { input: string; result: AnalysisResult; error?: undefined }
+  | { input: string; result?: undefined; error: string };
+
 export type Tone = "idle" | "safe" | "suspicious" | "malicious";
 
 export function toneOf(verdict: string): Tone {
   const v = verdict.toLowerCase();
   return v === "safe" || v === "suspicious" || v === "malicious" ? v : "idle";
+}
+
+const THREATS: Record<string, string> = {
+  SOCIAL_ENGINEERING: "phishing",
+  MALWARE: "malware",
+  UNWANTED_SOFTWARE: "unwanted software",
+};
+
+/** What Google found, in plain words, such as "phishing, malware". */
+export const threatNames = (types: string[] = []): string =>
+  [...new Set(types.map((type) => THREATS[type] ?? type.toLowerCase()))].join(", ");
+
+export const blocklistNames = (source: string): string =>
+  source.match(/^Blocklist \((.*)\)$/)?.[1] ?? source;
+
+/** The `error` on a VirusTotal report that was left out on purpose. */
+export const NOT_ASKED = "Not asked";
+
+/** True when VirusTotal could still change this verdict. */
+export const needsFullCheck = ({ verdict, report }: AnalysisResult): boolean =>
+  toneOf(verdict) !== "malicious" && !!report.virusTotal?.error;
+
+/** The main reason for a verdict, in one line. */
+export function reasonFor({ verdict, report }: AnalysisResult): string {
+  const { googleSafeBrowsing: google, virusTotal: vt, internalBlock } = report;
+  if (internalBlock) {
+    return internalBlock.source === "User Submission"
+      ? "On our list of reported links"
+      : `Listed by ${blocklistNames(internalBlock.source)}`;
+  }
+  if (google?.isMalicious) {
+    const threats = threatNames(google.threatTypes);
+    return `Flagged by Google${threats ? ` for ${threats}` : ""}`;
+  }
+  if (toneOf(verdict) === "idle") return "No answer from Google or VirusTotal";
+  if (vt?.total) {
+    return `${vt.positives || "None"} of ${vt.total} VirusTotal scanners flagged it`;
+  }
+  const rest = !vt?.error
+    ? "has no result for it"
+    : vt.error === NOT_ASKED
+      ? "hasn’t been asked"
+      : "didn’t answer";
+  return `Not on a blocklist or flagged by Google. VirusTotal ${rest}.`;
 }

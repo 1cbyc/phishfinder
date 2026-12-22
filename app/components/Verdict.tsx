@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { AnalysisResult } from "@/lib/analysis";
-import { toneOf } from "@/lib/analysis";
+import { blocklistNames, threatNames, toneOf } from "@/lib/analysis";
 import { reportHref } from "@/lib/reportHref";
 
 const WORDS = {
@@ -22,12 +22,6 @@ const WORDS = {
     title: "We couldn’t reach a verdict.",
     advice: "Treat the link as unsafe for now and try again later.",
   },
-};
-
-const THREATS: Record<string, string> = {
-  SOCIAL_ENGINEERING: "phishing",
-  MALWARE: "malware",
-  UNWANTED_SOFTWARE: "unwanted software",
 };
 
 function Check({ name, flagged, children }: { name: string; flagged?: boolean; children: ReactNode }) {
@@ -72,9 +66,8 @@ export default function Verdict({ result, children }: VerdictProps) {
   const { title, advice } = WORDS[tone];
   const { googleSafeBrowsing: google, virusTotal: vt, internalBlock } = result.report;
   const reported = internalBlock?.source === "User Submission";
-  const blocklists = internalBlock?.source.match(/^Blocklist \((.*)\)$/)?.[1];
   const skipped = "Not needed, the link was already on record";
-  const threats = google?.threatTypes?.map((t) => THREATS[t] ?? t.toLowerCase()) ?? [];
+  const threats = threatNames(google?.threatTypes);
 
   return (
     <div>
@@ -97,7 +90,7 @@ export default function Verdict({ result, children }: VerdictProps) {
           {internalBlock
             ? reported
               ? skipped
-              : `Listed by ${blocklists ?? internalBlock.source}`
+              : `Listed by ${blocklistNames(internalBlock.source)}`
             : "Not listed"}
         </Check>
         <Check name="Google Safe Browsing" flagged={!google?.error && google?.isMalicious}>
@@ -106,7 +99,7 @@ export default function Verdict({ result, children }: VerdictProps) {
             : !google || google.error
               ? "No answer from Google this time"
               : google.isMalicious
-                ? `Flagged${threats.length ? ` for ${Array.from(new Set(threats)).join(", ")}` : ""}`
+                ? `Flagged${threats ? ` for ${threats}` : ""}`
                 : "Not flagged"}
         </Check>
         <Check name="VirusTotal" flagged={!!vt && !vt.error && vt.positives > 0}>
