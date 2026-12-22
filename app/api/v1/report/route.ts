@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     const body = await request.json();
 
     // 1. Validate the input
-    if (!body.url || typeof body.url !== 'string') {
+    if (!body?.url || typeof body.url !== 'string') {
       return NextResponse.json({ error: "URL is required and must be a string." }, { status: 400 });
     }
 

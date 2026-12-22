@@ -77,7 +77,7 @@ export function blockableDomains(hostname: string): string[] {
 /** Identifies a link regardless of http or https, "www." and a final slash. */
 export function linkKey(url: URL): string {
   const port = url.port ? `:${url.port}` : "";
-  return `${normalizeDomain(url.hostname)}${port}${url.pathname.replace(/\/+$/, "")}${url.search}`;
+  return `${normalizeDomain(url.hostname)}${port}${url.pathname.replace(/\/$/, "")}${url.search}`;
 }
 
 const isHomePage = (url: URL): boolean => url.pathname === "/" && !url.search;

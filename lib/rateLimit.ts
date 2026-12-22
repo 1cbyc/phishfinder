@@ -9,13 +9,13 @@ interface Counter {
   expiresAt: Date;
 }
 
-/** Cloudflare sets cf-connecting-ip itself; the fallback is for other hosts. */
+/**
+ * Reads the address from the header that the current host sets itself, because
+ * visitors can send any other one. Without it, all requests share one limit.
+ */
 function clientIp(request: Request): string {
-  return (
-    request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    "unknown"
-  );
+  const header = process.env.VERCEL ? "x-real-ip" : "cf-connecting-ip";
+  return request.headers.get(header) || "unknown";
 }
 
 /**
