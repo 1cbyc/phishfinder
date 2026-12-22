@@ -1,199 +1,128 @@
-"use client";
+import Bobber from "./components/Bobber";
+import Checker from "./components/Checker";
+import { reportHref } from "@/lib/reportHref";
 
-import { useState } from "react";
-import ResultDisplay from "./components/ResultDisplay";
-
-interface AnalysisResult {
-  url: string;
-  verdict: string;
-  source: string;
-  scannedAt: string;
-  report: {
-    googleSafeBrowsing?: {
-      isMalicious: boolean;
-      threatTypes?: string[];
-      error?: string;
-    };
-    virusTotal?: {
-      isMalicious: boolean;
-      positives: number;
-      total: number;
-      error?: string;
-    };
-    internalBlock?: {
-      isMalicious: boolean;
-      source: string;
-    };
-  };
-}
-
-const features = [
+const checks = [
   {
-    title: "Multi-source intelligence",
-    description: "Google Safe Browsing, VirusTotal, curated blocklists, and user reports combined for a single verdict.",
+    name: "Reports from people",
+    detail: "Links other people have already reported to PhishFinder.",
   },
   {
-    title: "Fast cache + freshness",
-    description: "24h caching for repeat checks, with live rescans when data is stale.",
+    name: "Blocklists",
+    detail: "Known bad sites collected from MetaMask, PhishFort, URLhaus and OpenPhish.",
   },
   {
-    title: "Report + enrich",
-    description: "Users can report suspicious URLs; blocklists update via scheduled jobs.",
+    name: "Google Safe Browsing",
+    detail: "Google’s own record of phishing, malware and unwanted software.",
   },
   {
-    title: "Built for open source",
-    description: "Environment-based secrets, zero hardcoded keys, and clean, auditable code.",
+    name: "VirusTotal",
+    detail:
+      "Results from dozens of security scanners. One to five flags is suspicious, more than five is malicious.",
   },
 ];
 
-export default function Home() {
-  const [url, setUrl] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-    setResult(null);
-
-    try {
-      const response = await fetch("/api/v1/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "An unknown error occurred");
-      }
-
-      setResult(data);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+function Sky() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white relative overflow-hidden">
-      <div className="aurora-layer" />
-      <div className="aurora-layer slow" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.12),transparent_35%),radial-gradient(circle_at_80%_10%,rgba(16,185,129,0.1),transparent_30%),radial-gradient(circle_at_50%_80%,rgba(124,58,237,0.12),transparent_30%)]" />
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10 sm:space-y-16">
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-white">
-              PF
-            </div>
-            <div>
-              <p className="text-lg font-semibold">PhishFinder</p>
-              <p className="text-sm text-slate-300">URL threat analysis</p>
-            </div>
-          </div>
-        </header>
+    <div className="wrap">
+      <header className="flex items-center gap-8 pt-6 sm:pt-8">
+        <a href="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+          <Bobber className="h-9 w-auto" />
+          PhishFinder
+        </a>
+        <a href="#checks" className="link">
+          How it checks
+        </a>
+      </header>
+      <div className="pb-24 pt-16 sm:pb-32 sm:pt-24">
+        <h1 className="max-w-[13ch] text-balance text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-7xl lg:text-[5.5rem]">
+          See what’s under a link before you open it.
+        </h1>
+        <p className="mt-6 max-w-[46ch] pr-16 text-xl leading-relaxed sm:pr-0">
+          Paste it here to see which site it really leads to, and whether that link is known for
+          phishing or malware.
+        </p>
+      </div>
+    </div>
+  );
+}
 
-        <section className="grid lg:grid-cols-2 gap-8 sm:gap-10 items-center">
-          <div className="space-y-5">
-            <p className="inline-flex items-center px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs sm:text-sm text-slate-200">
-              Live scans • Multi-engine • Open source
-            </p>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight space-y-1">
-              <span className="block">Stop phishing links.</span>
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-400">
-                One scan. Clear verdict.
-              </span>
-            </h1>
-            <p className="text-base sm:text-lg text-slate-300 max-w-2xl">
-              Multi-source checks (Google Safe Browsing, VirusTotal, internal blocklists) to tell you if a link is safe, suspicious, or malicious—fast.
-            </p>
-            <div className="flex flex-wrap gap-2 text-xs sm:text-sm text-slate-300">
-              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10">Google Safe Browsing</span>
-              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10">VirusTotal</span>
-              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10">Blocklists</span>
-              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10">24h cache</span>
-            </div>
-          </div>
-
-          <div className="bg-white text-slate-900 rounded-3xl shadow-2xl p-5 sm:p-8 border border-slate-200/60 backdrop-blur">
-            <h2 className="text-xl font-semibold mb-2">Scan a URL</h2>
-            <p className="text-sm text-slate-500 mb-6">
-              No secrets stored. Cached for 24h, refreshed on demand.
-            </p>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <label className="block text-sm font-medium text-slate-700" htmlFor="url">
-                URL to analyze
-              </label>
-              <input
-                id="url"
-                type="text"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://example.com"
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
-                required
-                disabled={isLoading}
-              />
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-[1px] transition disabled:opacity-60 disabled:hover:translate-y-0"
-              >
-                {isLoading ? "Analyzing..." : "Analyze URL"}
-              </button>
-            </form>
-
-            {error && (
-              <div className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {result && (
-          <section className="bg-white text-slate-900 rounded-3xl shadow-2xl p-6 md:p-8 border border-slate-200/60">
-            <ResultDisplay result={result} />
-          </section>
-        )}
-
-        <section className="bg-white/5 border border-white/10 rounded-3xl p-6 md:p-8">
-          <div className="grid gap-6 md:grid-cols-2">
-            {features.map((feature) => (
-              <div
-                key={feature.title}
-                className="rounded-2xl border border-white/10 bg-white/5 p-5 hover:border-white/20 transition"
-              >
-                <h3 className="text-lg font-semibold text-white mb-2">{feature.title}</h3>
-                <p className="text-sm text-slate-200 leading-relaxed">{feature.description}</p>
-              </div>
+export default function Home() {
+  return (
+    <Checker sky={<Sky />}>
+      <section id="checks" className="deeper-1 py-20 sm:py-28">
+        <div className="wrap">
+          <h2 className="heading">Four checks, in this order</h2>
+          <ol className="mt-10 grid gap-x-16 gap-y-10 sm:grid-cols-2">
+            {checks.map((check, i) => (
+              <li key={check.name}>
+                <h3 className="text-2xl font-bold">
+                  {i + 1}. {check.name}
+                </h3>
+                <p className="mt-2 max-w-[44ch] text-lg leading-relaxed text-white/85">
+                  {check.detail}
+                </p>
+              </li>
             ))}
-          </div>
-        </section>
+          </ol>
+          <p className="mt-12 max-w-[62ch] text-lg leading-relaxed text-white/85">
+            A match in the first two settles it, so the check stops there. Answers from Google and
+            VirusTotal are saved for 24 hours, along with the link you checked.
+          </p>
+        </div>
+      </section>
 
-        <section className="bg-gradient-to-r from-sky-500/80 to-indigo-600/80 rounded-3xl p-8 md:p-10 border border-white/10 shadow-2xl text-white">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-2xl font-semibold mb-2">See something suspicious?</h3>
-              <p className="text-white/80">
-                Report phishing attempts to improve community protection and blocklists.
-              </p>
-            </div>
-            <a
-              href={`mailto:hello@nsisonglabs.com?subject=${encodeURIComponent("Phish report")}&body=${encodeURIComponent(
-                ["URL: ", "Why suspicious: ", "Evidence (screenshots/headers): ", "", "Thank you!"].join("\n")
-              )}`}
-              className="inline-flex items-center gap-2 bg-white text-slate-900 px-5 py-3 rounded-xl font-semibold shadow-lg hover:-translate-y-[1px] transition"
-            >
-              Report a phish
+      <section className="deeper-2 py-20 sm:py-28">
+        <div className="wrap grid gap-16 lg:grid-cols-[3fr_2fr]">
+          <div>
+            <h2 className="heading">Already opened a bad link?</h2>
+            <ul className="mt-8 max-w-[56ch] space-y-5 text-lg leading-relaxed">
+              <li>
+                <strong>Typed a password?</strong> Go to the real site yourself and change it there,
+                and anywhere else you use it.
+              </li>
+              <li>
+                <strong>Entered card details?</strong> Call the number on the back of your card.
+              </li>
+              <li>
+                <strong>Downloaded something?</strong> Delete it without opening it, then run a
+                virus scan.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="heading">Found a new one?</h2>
+            <p className="mt-8 max-w-[40ch] text-lg leading-relaxed">
+              Send it over so the next person gets a warning.
+            </p>
+            <a href={reportHref()} className="button-light mt-6">
+              Report a link by email
             </a>
           </div>
-        </section>
-      </div>
-    </main>
+        </div>
+      </section>
+
+      <footer className="deeper-3 py-10">
+        <div className="wrap flex flex-wrap justify-between gap-x-10 gap-y-4">
+          <p>© 2023 Isaac Emmanuel</p>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-3">
+            <a className="link" href="https://nsisong.com" target="_blank" rel="noopener noreferrer">
+              My portfolio
+            </a>
+            <a className="link" href="https://nsisonglabs.com" target="_blank" rel="noopener noreferrer">
+              My agency
+            </a>
+            <a
+              className="link"
+              href="https://github.com/1cbyc/phishfinder.pro"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Source code
+            </a>
+          </nav>
+        </div>
+      </footer>
+    </Checker>
   );
 }

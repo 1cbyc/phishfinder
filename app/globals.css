@@ -2,40 +2,300 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Registered so the whole scene can fade from one water colour to the next. */
+@property --water {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #12506b;
+}
+
 :root {
-  color-scheme: dark;
+  --sky: #d5e6ea;
+  --ink: #10232e;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: #020617;
-  color: #e2e8f0;
+  background: var(--sky);
+  color: var(--ink);
 }
 
-.aurora-layer {
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[72rem] px-5 sm:px-10;
+  }
+
+  .heading {
+    @apply text-balance text-3xl font-extrabold tracking-tight sm:text-4xl;
+  }
+
+  .link {
+    @apply underline decoration-1 underline-offset-4 hover:decoration-[3px];
+  }
+
+  .button-light {
+    @apply inline-flex min-h-12 items-center rounded-lg bg-white px-6 text-lg font-bold;
+    color: var(--ink);
+  }
+
+  .button-light:hover {
+    background: var(--sky);
+  }
+}
+
+/* ---------- The scene ---------- */
+
+.scene {
+  --water: #12506b;
+  --float: 6.5rem;
+  --float-right: max(2.5rem, calc(50vw - 33.5rem));
+  overflow-x: clip;
+  background: var(--water);
+  transition: --water 900ms ease-out;
+}
+
+.scene[data-tone="safe"] {
+  --water: #0b6148;
+}
+
+.scene[data-tone="suspicious"] {
+  --water: #7d4a06;
+}
+
+.scene[data-tone="malicious"] {
+  --water: #98172a;
+}
+
+.sky {
+  background: var(--sky);
+}
+
+.water {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+}
+
+.surface {
   position: absolute;
-  inset: -20% -30%;
-  background: radial-gradient(35% 45% at 30% 30%, rgba(56, 189, 248, 0.18), transparent 50%),
-    radial-gradient(40% 50% at 70% 20%, rgba(129, 140, 248, 0.16), transparent 55%),
-    radial-gradient(30% 40% at 50% 70%, rgba(16, 185, 129, 0.14), transparent 50%);
-  filter: blur(40px);
-  animation: aurora-shift 14s ease-in-out infinite alternate;
-  pointer-events: none;
+  inset: 0 0 auto;
 }
 
-.aurora-layer.slow {
-  animation-duration: 20s;
-  opacity: 0.7;
+.wave {
+  position: absolute;
+  bottom: -21px;
+  left: 0;
+  width: 4320px;
+  height: 40px;
+  max-width: none;
+  animation: drift 9s linear infinite;
 }
 
-@keyframes aurora-shift {
-  0% {
-    transform: translate3d(-2%, -1%, 0) scale(1.02);
+.wave-front {
+  fill: var(--water);
+}
+
+.wave-back {
+  bottom: -13px;
+  fill: color-mix(in oklab, var(--water), var(--sky) 45%);
+  animation-duration: 14s;
+  animation-direction: reverse;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-240px);
   }
+}
+
+/* Two copies share one position: the first is hidden by the water, the second
+   is clipped to it and faint, so the float reads as half submerged. */
+.float {
+  position: absolute;
+  right: var(--float-right);
+  top: calc(var(--float) * -1.02);
+  width: var(--float);
+  transition: translate 900ms cubic-bezier(0.3, 0, 0.2, 1), rotate 900ms ease-out;
+  animation: bob 3.6s ease-in-out infinite;
+}
+
+.float::before {
+  content: "";
+  position: absolute;
+  bottom: 98%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 100vh;
+  background: var(--ink);
+}
+
+.sky {
+  overflow: hidden;
+}
+
+.depth {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--water);
+}
+
+.depth .float {
+  opacity: 0.3;
+}
+
+.scene[data-busy] .float {
+  animation-duration: 0.7s;
+}
+
+.scene[data-tone="malicious"] .float {
+  translate: 0 calc(var(--float) * 1.5);
+  rotate: 14deg;
+}
+
+@keyframes bob {
   50% {
-    transform: translate3d(3%, 2%, 0) scale(1.04);
-  }
-  100% {
-    transform: translate3d(-1%, 1%, 0) scale(1.01);
+    transform: translateY(7px) rotate(2deg);
   }
 }
 
+/* ---------- The link field, floating on the waterline ---------- */
+
+.raft {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 50rem;
+  margin-top: -2.25rem;
+  padding: 0.5rem;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.raft:focus-within {
+  outline: 4px solid var(--ink);
+}
+
+.raft input {
+  flex: 1;
+  min-width: 0;
+  height: 3.5rem;
+  padding: 0 1rem;
+  background: transparent;
+  font-family: var(--font-mono), monospace;
+  font-size: 1.25rem;
+  outline: none;
+}
+
+.raft input::placeholder {
+  color: #50636e;
+  opacity: 1;
+}
+
+.raft button {
+  flex: none;
+  min-width: 8.5rem;
+  padding: 0 1.5rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.raft button:hover {
+  background: #28485a;
+}
+
+.raft button[aria-disabled="true"] {
+  background: #50636e;
+  cursor: progress;
+}
+
+/* ---------- Readout ---------- */
+
+.readout {
+  container-type: inline-size;
+}
+
+/* Sized from its length so a site name fits on one line whenever it can. */
+.site-name {
+  margin-top: 0.25rem;
+  font-family: var(--font-mono), monospace;
+  font-weight: 700;
+  font-size: clamp(1.5rem, calc(100cqi / (var(--chars) * 0.64)), 5.5rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.rise {
+  animation: rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* ---------- Deeper water ---------- */
+
+.deeper-1 {
+  background: color-mix(in oklab, var(--water), black 22%);
+}
+
+.deeper-2 {
+  background: color-mix(in oklab, var(--water), black 42%);
+}
+
+.deeper-3 {
+  background: color-mix(in oklab, var(--water), black 58%);
+}
+
+@media (max-width: 40rem) {
+  .scene {
+    --float: 4.25rem;
+    --float-right: 1.75rem;
+  }
+
+  .float {
+    top: calc(var(--float) * -1.55);
+  }
+
+  .raft input {
+    padding: 0 0.625rem;
+    font-size: 1.0625rem;
+  }
+
+  .raft button {
+    min-width: 7.25rem;
+    padding: 0 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .wave,
+  .float,
+  .rise {
+    animation: none;
+  }
+
+  .scene,
+  .float {
+    transition: none;
+  }
+}
