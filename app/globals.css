@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Registered so the whole scene can fade from one water colour to the next. */
 @property --water {
   syntax: "<color>";
   inherits: true;
@@ -51,8 +50,6 @@ body {
     background: var(--sky);
   }
 }
-
-/* ---------- The scene ---------- */
 
 .scene {
   --water: #12506b;
@@ -117,8 +114,6 @@ body {
   }
 }
 
-/* Two copies share one position: the first is hidden by the water, the second
-   is clipped to it and faint, so the float reads as half submerged. */
 .float {
   position: absolute;
   right: var(--float-right);
@@ -142,8 +137,6 @@ body {
   overflow: hidden;
 }
 
-/* Painted over .surface on purpose: the waves and the float above the line
-   stick out of the top, and everything below it is seen through water. */
 .depth {
   position: absolute;
   inset: 0;
@@ -169,8 +162,6 @@ body {
     transform: translateY(7px) rotate(2deg);
   }
 }
-
-/* ---------- The link field, floating on the waterline ---------- */
 
 .raft {
   display: flex;
@@ -245,13 +236,10 @@ body {
   height: 3.5rem;
 }
 
-/* ---------- Readout ---------- */
-
 .readout {
   container-type: inline-size;
 }
 
-/* Sized from its length so a site name fits on one line whenever it can. */
 .site-name {
   margin-top: 0.25rem;
   font-family: var(--font-mono), monospace;
@@ -272,8 +260,6 @@ body {
   }
 }
 
-/* ---------- Deeper water ---------- */
-
 .deeper-1 {
   background: color-mix(in oklab, var(--water), black 22%);
 }
@@ -292,7 +278,6 @@ body {
     --float-right: 1.75rem;
   }
 
-  /* Sits higher here so it shows above the link field, which it is behind. */
   .float {
     top: calc(var(--float) * -1.55);
   }

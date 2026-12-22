@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { Tone } from "@/lib/analysis";
 import Bobber from "./Bobber";
 
-// Taller than it shows, so the back wave can sit higher without leaving a gap.
 const WAVE = `M0 40V12${"q60 -14 120 0t120 0".repeat(18)}V40Z`;
 
 function Wave({ className }: { className: string }) {
@@ -28,7 +27,6 @@ interface SceneProps {
   busy?: boolean;
 }
 
-/** Every page is one scene: sky above, and water below that takes the colour of the verdict. */
 export default function Scene({ sky, children, tone = "idle", busy }: SceneProps) {
   return (
     <div className="scene" data-tone={tone} data-busy={busy || undefined}>

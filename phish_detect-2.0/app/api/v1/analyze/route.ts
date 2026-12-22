@@ -7,17 +7,11 @@ const DB_NAME = process.env.DB_NAME || "phishdetect";
 const CACHE_COLLECTION = "url_analysis_cache";
 const SUBMISSIONS_COLLECTION = "user_submissions";
 const BLOCKLIST_COLLECTION = "source_blocklists";
-const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+const CACHE_DURATION_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Extracts the hostname from a given URL for blocklist checking.
- * @param url The URL to parse.
- * @returns The hostname or null if the URL is invalid.
- */
 const getDomain = (url: string): string | null => {
   try {
     let hostname = new URL(url).hostname;
-    // Remove "www." prefix to standardize the domain
     return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
   } catch (error) {
     console.error(`Could not parse domain from URL: ${url}`, error);
@@ -37,7 +31,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Ensure URL has a protocol for accurate parsing and API calls
     if (!url.startsWith("http://") && !url.startsWith("https://")) {
       url = "http://" + url;
     }
@@ -45,9 +38,6 @@ export async function POST(request: Request) {
     const mongoClient = await clientPromise;
     const db = mongoClient.db(DB_NAME);
 
-    // --- 1. Check Internal Intelligence First ---
-
-    // Check #1: User-submitted malicious URLs
     const userSubmission = await db
       .collection(SUBMISSIONS_COLLECTION)
       .findOne({ url });
@@ -64,14 +54,12 @@ export async function POST(request: Request) {
       });
     }
 
-    // Check #2: Curated source blocklists (by domain)
     const domain = getDomain(url);
     if (domain) {
       const blockedDomain = await db
         .collection(BLOCKLIST_COLLECTION)
         .findOne({ domain });
       if (blockedDomain) {
-        // Handle both legacy structure (source as string) and new structure (sources as array)
         const sources = Array.isArray(blockedDomain.sources) 
           ? blockedDomain.sources 
           : [blockedDomain.source || 'Unknown'];
@@ -94,7 +82,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // --- 2. Check for a fresh, cached result from external APIs ---
     const cacheCollection = db.collection(CACHE_COLLECTION);
     const cachedData = await cacheCollection.findOne({ url: url });
     if (cachedData) {
@@ -113,7 +100,6 @@ export async function POST(request: Request) {
 
     console.log(`Performing live analysis for: ${url}`);
 
-    // --- 3. Perform Live Analysis (Cache Miss) ---
     const [googleResult, virusTotalResult] = await Promise.allSettled([
       checkGoogleSafeBrowsing(url),
       checkVirusTotal(url),
@@ -128,7 +114,6 @@ export async function POST(request: Request) {
         ? virusTotalResult.value
         : { isMalicious: false, positives: 0, total: 0, error: "Check failed" };
 
-    // --- 4. Aggregate Results for a Final Verdict ---
     let finalVerdict = "Safe";
     if (googleReport.isMalicious || (virusTotalReport && virusTotalReport.positives > 5)) {
       finalVerdict = "Malicious";
@@ -149,7 +134,6 @@ export async function POST(request: Request) {
       report,
     };
 
-    // --- 5. Store the new result in the cache ---
     await cacheCollection.updateOne(
       { url: url },
       {
@@ -162,7 +146,6 @@ export async function POST(request: Request) {
     );
     console.log(`Successfully cached result for: ${url}`);
 
-    // --- 6. Return the live analysis result ---
     return NextResponse.json(responsePayload);
   } catch (error) {
     console.error("Error in analyze endpoint:", error);

@@ -3,11 +3,10 @@
 import { useState } from "react";
 import ResultDisplay from "./components/ResultDisplay";
 
-// Define the final, correct structure for the analysis result
 interface AnalysisResult {
   url: string;
   verdict: string;
-  source: string; // e.g., 'cache', 'live', 'User Submission', 'Blocklist'
+  source: string;
   scannedAt: string;
   report: {
     googleSafeBrowsing?: {
@@ -66,7 +65,6 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       <div className="container mx-auto px-4 py-12 max-w-4xl">
-        {/* Header */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-4 mb-4">
             <img src="/logo.png" alt="PhishDetect Logo" className="h-16 w-16" />
@@ -79,7 +77,6 @@ export default function Home() {
           </p>
         </div>
 
-        {/* Search Form */}
         <div className="bg-white rounded-2xl shadow-xl p-8 mb-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
@@ -110,17 +107,14 @@ export default function Home() {
           </form>
         </div>
 
-        {/* Error Display */}
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-8">
             <p className="text-red-800 font-medium">Error: {error}</p>
           </div>
         )}
 
-        {/* Results */}
         {result && <ResultDisplay result={result} />}
 
-        {/* The global footer from layout.tsx will be used, so no footer is needed here. */}
       </div>
     </main>
   );

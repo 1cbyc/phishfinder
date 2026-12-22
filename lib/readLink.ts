@@ -1,28 +1,17 @@
 import { parse } from "tldts";
 
 export interface LinkReading {
-  /** What gets sent to the scanner. */
   url: string;
-  /** The part that decides where the link goes, e.g. "account-check.net". */
   site: string;
-  /** Everything typed before and after the site, for showing it in context. */
   before: string;
   after: string;
-  /** Tricks spotted in the address itself. */
   notes: string[];
 }
 
-// A familiar-looking domain used as a subdomain: yourbank.com.account-check.net
 const DECOY = /(?:^|\.)([a-z0-9-]+\.(?:com|net|org|gov|edu))(?:\.|$)/;
 
-// Two or more labels, none empty or edged with a hyphen. Underscores are not
-// valid in site names but do turn up in real subdomains, so they pass.
 const HOSTNAME = /^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.?$/;
 
-/**
- * Takes a link apart in the browser, before anything is sent anywhere.
- * Returns null when the text is not a web address.
- */
 export function readLink(input: string): LinkReading | null {
   const text = input.trim();
   if (!text || /\s/.test(text)) return null;

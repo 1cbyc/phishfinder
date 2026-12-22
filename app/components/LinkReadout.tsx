@@ -3,7 +3,6 @@ import type { LinkReading } from "@/lib/readLink";
 
 const MAX_TAIL = 140;
 
-/** Shows the site a link really leads to, large, then the full link with the rest dimmed. */
 export default function LinkReadout({ label, link }: { label: string; link: LinkReading }) {
   const [expandedUrl, setExpandedUrl] = useState<string | null>(null);
   const isCut = link.after.length > MAX_TAIL && expandedUrl !== link.url;

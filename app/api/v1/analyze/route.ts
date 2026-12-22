@@ -9,7 +9,7 @@ import { findKnownResults, judge, saveResult } from "@/lib/scan";
 import { countVerdicts } from "@/lib/stats";
 
 const DB_NAME = process.env.DB_NAME || "phishdetect";
-const SCANS_PER_MINUTE = 20; // per visitor
+const SCANS_PER_MINUTE = 20;
 
 export async function POST(request: Request) {
   let mongoClient: MongoClient | undefined;

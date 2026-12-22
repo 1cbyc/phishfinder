@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import SiteHeader from "./SiteHeader";
 
-/** The sky of every page except the home page, which has a taller one. */
 export default function PageSky({
   current,
   title,

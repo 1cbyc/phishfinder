@@ -17,17 +17,13 @@
   "routes": [
     { "pattern": "phishfinder.nsisong.com", "custom_domain": true }
   ],
-  // Keeps the workers.dev address on for testing.
   "workers_dev": true,
-  // Every request opens a MongoDB connection, so run next to the database.
   "placement": {
     "region": "aws:us-east-1"
   },
-  // Secrets are set with `wrangler secret put`; see env.example for the names.
   "triggers": {
     "crons": ["0 0 * * *"]
   },
-  // The daily job writes over 125,000 domains, which needs the Workers Paid plan.
   "limits": {
     "cpu_ms": 120000
   },

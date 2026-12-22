@@ -10,14 +10,8 @@ import { findKnownResults, judge } from "@/lib/scan";
 import { countVerdicts } from "@/lib/stats";
 
 const DB_NAME = process.env.DB_NAME || "phishdetect";
-const BATCHES_PER_MINUTE = 5; // per visitor
+const BATCHES_PER_MINUTE = 5;
 
-/**
- * Checks many links with a few database lookups and one Google request.
- * VirusTotal is left out: its free quota is 4 links a minute for the whole
- * site, so one batch would use it up for everyone. Such results carry an
- * `error` on `virusTotal` and aren't cached.
- */
 export async function POST(request: Request) {
   let mongoClient: MongoClient | undefined;
   try {
@@ -55,7 +49,6 @@ export async function POST(request: Request) {
         found.set(url, judge(url, google[i], { positives: 0, total: 0, error: NOT_ASKED })),
       );
     }
-    // In the order they were sent
     const results: BatchItem[] = parsed.map((link, i) => {
       const result = link && found.get(link.href);
       return result

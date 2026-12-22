@@ -15,7 +15,6 @@ interface BlocklistSource {
   name: string;
   url: string;
   parser: (data: any) => string[];
-  /** Phishing links on shared hosts, which can't be blocked by domain. */
   links?: (data: any) => string[];
 }
 
@@ -35,8 +34,6 @@ const blocklistSources: BlocklistSource[] = [
       if (Array.isArray(data)) {
         domains = data.map(d => typeof d === 'string' ? d : String(d));
       } else if (typeof data === 'object') {
-        // Only `blacklist` holds phishing domains. `whitelist`, `fuzzylist` and
-        // `toleratedOrigins` are legitimate sites, so they must never be imported.
         if (data.blacklist && Array.isArray(data.blacklist)) {
           domains = data.blacklist;
         }
@@ -86,7 +83,6 @@ const blocklistSources: BlocklistSource[] = [
   },
 ];
 
-/** Adds or refreshes entries in batches, and returns how many were new. */
 async function addEntries(
   collection: Collection,
   field: 'domain' | 'link',
@@ -117,7 +113,6 @@ async function addEntries(
 
 export async function GET(request: NextRequest) {
   let mongoClient: MongoClient | undefined;
-  // 1. Security check: the scheduled handler in custom-worker.ts sends CRON_SECRET
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get('authorization');
 
@@ -130,12 +125,10 @@ export async function GET(request: NextRequest) {
     const db = mongoClient.db(DB_NAME);
     const collection = db.collection(COLLECTION_NAME);
 
-    // Lets MongoDB delete rate limit counters once their window has passed
     await db
       .collection(RATE_LIMIT_COLLECTION)
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await db.collection(LINKS_COLLECTION_NAME).createIndex({ link: 1 }, { unique: true });
-    // OpenPhish only lists recent links, so forget one that hasn't been listed for a while
     await db
       .collection(LINKS_COLLECTION_NAME)
       .createIndex({ updatedAt: 1 }, { expireAfterSeconds: LINK_LIFETIME_SECONDS });
@@ -143,8 +136,6 @@ export async function GET(request: NextRequest) {
     let totalDomainsAdded = 0;
     const summary = [];
 
-    // 2. Fetch and process each blocklist source one at a time, which
-    // keeps memory within a Worker's 128 MB
     for (const source of blocklistSources) {
       try {
         console.log(`Fetching blocklist from ${source.name}...`);
@@ -174,7 +165,6 @@ export async function GET(request: NextRequest) {
 
         const uniqueDomains = [...new Set(domains)].filter(d => d && d.length > 0);
 
-        // 3. Write to the database in batches
         const domainsAdded = await addEntries(collection, 'domain', uniqueDomains, source.name);
         totalDomainsAdded += domainsAdded;
 
@@ -196,12 +186,10 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 4. Return a summary of the operation
     return NextResponse.json({
       message: `Blocklist update complete. Total new domains added: ${totalDomainsAdded}.`,
       summary,
     });
-
   } catch (error) {
     console.error("Error in cron/update-blocklist endpoint:", error);
     return NextResponse.json(

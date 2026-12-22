@@ -1,4 +1,3 @@
-/** The fishing float: the logo, and the thing that reacts to a scan. */
 export default function Bobber({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 88" className={className} aria-hidden="true">
