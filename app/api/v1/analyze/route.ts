@@ -12,8 +12,8 @@ const SUBMISSIONS_COLLECTION = "user_submissions";
 const BLOCKLIST_COLLECTION = "source_blocklists";
 const BLOCKED_LINKS_COLLECTION = "blocked_links";
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
-// Results saved before version 2 could say "Safe" when the checks had failed
-const CACHE_VERSION = 2;
+// Raise this when the verdict rules change, so older saved results aren't reused
+const CACHE_VERSION = 3;
 
 // Per visitor. The daily limit covers only scans that use the Google and
 // VirusTotal quotas, which every visitor shares.
@@ -142,7 +142,8 @@ export async function POST(request: Request) {
     let finalVerdict = "Safe";
     if (googleReport.isMalicious || (virusTotalReport && virusTotalReport.positives > 5)) {
       finalVerdict = "Malicious";
-    } else if (virusTotalReport && virusTotalReport.positives > 0) {
+    } else if (virusTotalReport && virusTotalReport.positives > 1) {
+      // One flag alone is usually a false alarm, so it takes two
       finalVerdict = "Suspicious";
     } else if (googleFailed && virusTotalFailed) {
       // Nothing checked the link, so it can't be called safe
