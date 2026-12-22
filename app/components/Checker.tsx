@@ -11,10 +11,6 @@ import Verdict from "./Verdict";
 
 const EXAMPLE = readLink("https://yourbank.com.account-check.example/login")!;
 
-/**
- * The home page. The link field sits on the waterline and the water takes the
- * colour of the verdict.
- */
 export default function Checker({ sky, children }: { sky: ReactNode; children: ReactNode }) {
   const [text, setText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -37,7 +33,6 @@ export default function Checker({ sky, children }: { sky: ReactNode; children: R
     }
   }, [result]);
 
-  // Read the site out once typing pauses, not on every keystroke.
   const site = link?.site;
   useEffect(() => {
     setSpokenSite("");

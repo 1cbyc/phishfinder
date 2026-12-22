@@ -8,7 +8,6 @@ import PageSky from "./PageSky";
 import ResultRow, { LinkLine } from "./ResultRow";
 import Scene from "./Scene";
 
-// Worst first, so the links that matter are at the top.
 const GROUPS: { tone: Tone; title: string }[] = [
   { tone: "malicious", title: "Don’t open" },
   { tone: "suspicious", title: "Be careful" },

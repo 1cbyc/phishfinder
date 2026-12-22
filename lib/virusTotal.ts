@@ -4,11 +4,9 @@ interface VirusTotalReport {
   positives: number;
   total: number;
   scanDate?: string;
-  /** Set when the check didn't run, so `positives: 0` means nothing. */
   error?: string;
 }
 
-/** Returns null when VirusTotal answered but has no record of the link. */
 export async function checkVirusTotal(url: string): Promise<VirusTotalReport | null> {
   try {
     const apiKey = process.env.VIRUSTOTAL_API_KEY;
@@ -17,7 +15,6 @@ export async function checkVirusTotal(url: string): Promise<VirusTotalReport | n
       return { positives: 0, total: 0, error: 'Not configured' };
     }
 
-    // Get the report
     const reportResponse = await axios.post(
       'https://www.virustotal.com/vtapi/v2/url/report',
       new URLSearchParams({
@@ -29,7 +26,6 @@ export async function checkVirusTotal(url: string): Promise<VirusTotalReport | n
       }
     );
 
-    // VirusTotal answers 204 with no body when the API key is over its quota
     if (reportResponse.status === 204) {
       console.warn('VirusTotal quota exceeded');
       return { positives: 0, total: 0, error: 'Quota exceeded' };
@@ -44,7 +40,6 @@ export async function checkVirusTotal(url: string): Promise<VirusTotalReport | n
       };
     }
     if (data.response_code === 0) return null;
-    // -2 means a scan is still queued
     return { positives: 0, total: 0, error: 'Not ready' };
   } catch (error: any) {
     console.error('VirusTotal error:', error.message);

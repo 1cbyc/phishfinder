@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 
-// Define the final, correct structure for the analysis result
 interface AnalysisResult {
   url: string;
   verdict: string;
-  source: string; // e.g., 'cache', 'live', 'User Submission', 'Blocklist'
+  source: string;
   scannedAt: string;
   report: {
     googleSafeBrowsing?: {
@@ -48,7 +47,7 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({ result }) => {
       setReportStatus("reported");
     } catch (error) {
       console.error("Failed to report URL:", error);
-      setReportStatus("idle"); // Optionally show an error message
+      setReportStatus("idle");
     }
   };
 
@@ -80,7 +79,6 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({ result }) => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Verdict Card */}
       <div
         className={`bg-white rounded-2xl shadow-xl p-8 border-t-4 ${getVerdictColor(result.verdict)}`}
       >
@@ -107,13 +105,11 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({ result }) => {
         </a>
       </div>
 
-      {/* Detailed Report */}
       <div className="bg-white rounded-2xl shadow-xl p-8">
         <h3 className="text-xl font-bold text-gray-900 mb-6">
           Detailed Report
         </h3>
         <div className="space-y-6">
-          {/* Internal Block Report */}
           {result.report.internalBlock && (
             <div className="border-l-4 border-red-500 pl-4">
               <h4 className="font-semibold text-gray-900 mb-2">
@@ -125,7 +121,6 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({ result }) => {
             </div>
           )}
 
-          {/* Google Safe Browsing */}
           {result.report.googleSafeBrowsing && (
             <div className="border-l-4 border-blue-500 pl-4">
               <h4 className="font-semibold text-gray-900 mb-2">
@@ -141,7 +136,6 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({ result }) => {
             </div>
           )}
 
-          {/* VirusTotal */}
           {result.report.virusTotal && (
             <div className="border-l-4 border-green-500 pl-4">
               <h4 className="font-semibold text-gray-900 mb-2">
@@ -155,7 +149,6 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({ result }) => {
           )}
         </div>
 
-        {/* Footer with Report Button */}
         <div className="mt-6 pt-6 border-t border-gray-200 flex justify-between items-center">
           <p className="text-sm text-gray-500">
             Scan completed: {new Date(result.scannedAt).toLocaleString()}

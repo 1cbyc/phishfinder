@@ -8,7 +8,6 @@ export async function checkVirusTotal(url: string) {
       return null;
     }
 
-    // Get the report
     const reportResponse = await axios.post(
       'https://www.virustotal.com/vtapi/v2/url/report',
       new URLSearchParams({

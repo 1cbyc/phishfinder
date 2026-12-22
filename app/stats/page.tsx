@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   description: "How many links PhishFinder has checked, and how many were flagged.",
 };
 
-// Read from the database on every visit, not once at build time
 export const dynamic = "force-dynamic";
 
 const DAYS_SHOWN = 30;
