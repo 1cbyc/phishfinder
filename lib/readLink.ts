@@ -15,6 +15,10 @@ export interface LinkReading {
 // A familiar-looking domain used as a subdomain: yourbank.com.account-check.net
 const DECOY = /(?:^|\.)([a-z0-9-]+\.(?:com|net|org|gov|edu))(?:\.|$)/;
 
+// Two or more labels, none empty or edged with a hyphen. Underscores are not
+// valid in site names but do turn up in real subdomains, so they pass.
+const HOSTNAME = /^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.?$/;
+
 /**
  * Takes a link apart in the browser, before anything is sent anywhere.
  * Returns null when the text is not a web address.
@@ -36,10 +40,10 @@ export function readLink(input: string): LinkReading | null {
 
   const host = parsed.hostname;
   const { domain, subdomain, isIp } = parse(host, { allowPrivateDomains: true });
-  if (!isIp && !host.includes(".")) return null;
+  if (!isIp && !HOSTNAME.test(host)) return null;
 
   const site = domain ?? host;
-  const user = parsed.username
+  const user = parsed.username || parsed.password
     ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ""}@`
     : "";
   const path = parsed.pathname + parsed.search + parsed.hash;
@@ -47,7 +51,7 @@ export function readLink(input: string): LinkReading | null {
   const notes: string[] = [];
   if (user) {
     notes.push(
-      `Everything before the @ is ignored by your browser. It is not part of the address.`,
+      `Everything before the @ is a sign-in name, not the site. It doesn’t change where the link goes.`,
     );
   }
   const decoy = subdomain?.match(DECOY)?.[1];
