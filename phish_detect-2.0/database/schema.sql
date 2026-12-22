@@ -8,5 +8,3 @@ CREATE TABLE IF NOT EXISTS url_analysis_cache (
 );
 
 CREATE INDEX IF NOT EXISTS idx_url ON url_analysis_cache(url);
-
-COMMENT ON TABLE url_analysis_cache IS 'Cache table for URL analysis results from external security services';
