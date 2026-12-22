@@ -47,3 +47,10 @@ export async function overLimit(
     { status: 429, headers: { "Retry-After": String(retryAfter) } },
   );
 }
+
+// Covers only requests that use the Google and VirusTotal quotas, which every
+// visitor shares.
+const LIVE_SCANS_PER_DAY = 100;
+
+export const overLiveScanLimit = (db: Db, request: Request): Promise<NextResponse | null> =>
+  overLimit(db, request, "live-scan", LIVE_SCANS_PER_DAY, 24 * 60 * 60);
