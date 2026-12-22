@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server';
 import type { Document, FindCursor, MongoClient } from 'mongodb';
 import { connectToMongo } from '@/lib/mongodb';
 
 const DB_NAME = process.env.DB_NAME || 'phishdetect';
 const COLLECTION_NAME = 'source_blocklists';
+// MongoDB's default batches can reach 16 MB, too much for a Worker to hold.
+const EXPORT_BATCH_SIZE = 2000;
 
 interface RowFormat {
   prefix: string;
@@ -86,18 +87,20 @@ export async function GET(request: Request) {
         last_updated: (lastUpdatedDoc as any)?.updatedAt || null,
       };
 
-      return NextResponse.json(stats);
+      return Response.json(stats);
     }
 
-    // Sorting the whole collection exceeds MongoDB's sort memory limit, so only
-    // limited requests come back newest first.
-    const cursor = collection.find(query);
-    if (limit > 0) {
-      cursor.sort({ updatedAt: -1 }).limit(limit);
-    }
+    // Sorting every row by updatedAt exceeds MongoDB's sort memory limit, so the
+    // full export uses the _id index instead (most recently added first).
+    const cursor = (limit > 0
+      ? collection.find(query).sort({ updatedAt: -1 }).limit(limit)
+      : collection.find(query).sort({ _id: -1 })
+    )
+      .project({ _id: 0, domain: 1, sources: 1, createdAt: 1, updatedAt: 1 })
+      .batchSize(EXPORT_BATCH_SIZE);
 
     if (!['json', 'txt', 'plain', 'hosts'].includes(format)) {
-      return NextResponse.json({ error: 'Invalid format. Use: json, txt, hosts' }, { status: 400 });
+      return Response.json({ error: 'Invalid format. Use: json, txt, hosts' }, { status: 400 });
     }
 
     // The full list is too large to hold in memory, so stream it. The stream
@@ -126,10 +129,10 @@ export async function GET(request: Request) {
     mongoClient = undefined;
 
     if (format === 'json') {
-      return new NextResponse(stream, { headers: { 'Content-Type': 'application/json' } });
+      return new Response(stream, { headers: { 'Content-Type': 'application/json' } });
     }
     const filename = format === 'hosts' ? 'phishfinder-hosts.txt' : 'phishfinder-blocklist.txt';
-    return new NextResponse(stream, {
+    return new Response(stream, {
       headers: {
         'Content-Type': 'text/plain',
         'Content-Disposition': `attachment; filename="${filename}"`,
@@ -137,7 +140,7 @@ export async function GET(request: Request) {
     });
   } catch (error: any) {
     console.error('Error fetching blocklist:', error);
-    return NextResponse.json(
+    return Response.json(
       { error: 'An internal server error occurred.' },
       { status: 500 }
     );
