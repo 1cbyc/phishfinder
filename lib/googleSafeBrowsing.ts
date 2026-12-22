@@ -7,12 +7,15 @@ interface SafeBrowsingReport {
   error?: string;
 }
 
-export async function checkGoogleSafeBrowsing(url: string): Promise<SafeBrowsingReport> {
+/** Checks up to 500 links in one request. Reports come back in the same order. */
+export async function checkGoogleSafeBrowsing(urls: string[]): Promise<SafeBrowsingReport[]> {
+  const noAnswer = (error: string) =>
+    urls.map(() => ({ isMalicious: false, threatTypes: [], error }));
   try {
     const apiKey = process.env.GOOGLE_SAFE_BROWSING_API_KEY;
     if (!apiKey) {
       console.warn("Google Safe Browsing API key not configured");
-      return { isMalicious: false, threatTypes: [], error: "Not configured" };
+      return noAnswer("Not configured");
     }
 
     const response = await axios.post(
@@ -26,7 +29,7 @@ export async function checkGoogleSafeBrowsing(url: string): Promise<SafeBrowsing
           threatTypes: ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"],
           platformTypes: ["ANY_PLATFORM"],
           threatEntryTypes: ["URL"],
-          threatEntries: [{ url }],
+          threatEntries: urls.map((url) => ({ url })),
         },
       },
       {
@@ -34,13 +37,18 @@ export async function checkGoogleSafeBrowsing(url: string): Promise<SafeBrowsing
       },
     );
 
-    const matches = response.data.matches || [];
-    return {
-      isMalicious: matches.length > 0,
-      threatTypes: matches.map((m: any) => m.threatType) || [],
-    };
+    const matches: { threatType: string; threat?: { url?: string } }[] = response.data.matches || [];
+    const reports = urls.map((url) => {
+      const own = matches.filter((m) => urls.length === 1 || m.threat?.url === url);
+      return { isMalicious: own.length > 0, threatTypes: own.map((m) => m.threatType) };
+    });
+    // A match that belongs to none of the links means the others can't be trusted as clean
+    if (urls.length > 1 && matches.some((m) => !urls.includes(m.threat?.url ?? ""))) {
+      return reports.map((r) => (r.isMalicious ? r : { ...r, error: "Check failed" }));
+    }
+    return reports;
   } catch (error: any) {
     console.error("Google Safe Browsing error:", error.message);
-    return { isMalicious: false, threatTypes: [], error: "Check failed" };
+    return noAnswer("Check failed");
   }
 }

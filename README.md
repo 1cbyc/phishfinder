@@ -40,11 +40,13 @@ Known phishing and malicious domains are immediately flagged as **Malicious** fr
 - **Smart Caching** - 24-hour cache with on-demand refresh
 - **Privacy First** - No secrets stored, open-source code
 - **Detailed Reports** - See exactly why a URL is flagged
+- **Batch check** - Paste a message or a list and check up to 50 links at once
+- **Private history** - The links you checked, kept only in your own browser
+- **Public totals** - How many links have been checked and flagged, with no links stored
 - **Link reader** - Picks out the site a link really leads to as you type, before anything is sent
 
 ## What I would do later
 
-- Search counter to show total scans performed
 - User submission system for phishing reports
 - ML model integration using [PhiUSiil dataset](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset)
 - Email content analysis for phishing detection
