@@ -8,25 +8,25 @@ const COLLECTION_NAME = 'source_blocklists';
 interface RowFormat {
   prefix: string;
   separator: string;
-  suffix: string;
+  suffix: (rowCount: number) => string;
   format: (doc: Document) => string;
 }
 
 /** Streams cursor results as text, then closes the connection. */
 function streamRows(client: MongoClient, cursor: FindCursor, row: RowFormat): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
-  let first = true;
+  let rowCount = 0;
 
   return new ReadableStream({
     async pull(controller) {
       try {
-        let chunk = first ? row.prefix : '';
+        let chunk = rowCount === 0 ? row.prefix : '';
         const more = await cursor.hasNext();
         for (const doc of more ? cursor.readBufferedDocuments() : []) {
-          chunk += (first ? '' : row.separator) + row.format(doc);
-          first = false;
+          chunk += (rowCount === 0 ? '' : row.separator) + row.format(doc);
+          rowCount++;
         }
-        if (!more) chunk += row.suffix;
+        if (!more) chunk += row.suffix(rowCount);
         if (chunk) controller.enqueue(encoder.encode(chunk));
         if (!more) {
           controller.close();
@@ -102,12 +102,10 @@ export async function GET(request: Request) {
     // takes over closing the connection.
     let stream: ReadableStream<Uint8Array>;
     if (format === 'json') {
-      const count = await collection.countDocuments(query);
-      const total = limit > 0 ? Math.min(limit, count) : count;
       stream = streamRows(mongoClient, cursor, {
-        prefix: `{"total":${total},"domains":[`,
+        prefix: '{"domains":[',
         separator: ',',
-        suffix: ']}',
+        suffix: (total) => `],"total":${total}}`,
         format: (d) => JSON.stringify({
           domain: d.domain,
           sources: d.sources || [],
@@ -119,7 +117,7 @@ export async function GET(request: Request) {
       stream = streamRows(mongoClient, cursor, {
         prefix: '',
         separator: '\n',
-        suffix: '',
+        suffix: () => '',
         format: (d) => (format === 'hosts' ? `0.0.0.0 ${d.domain}` : d.domain),
       });
     }

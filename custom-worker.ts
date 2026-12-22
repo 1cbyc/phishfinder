@@ -23,6 +23,11 @@ const worker = {
     if (!response.ok) {
       throw new Error(`Blocklist update failed (${response.status}): ${body}`);
     }
+    // Mark the run as failed if any source failed, so it shows in Cloudflare.
+    const { summary } = JSON.parse(body) as { summary: { error?: string }[] };
+    if (summary.some((source) => source.error)) {
+      throw new Error(`Some blocklist sources failed: ${body}`);
+    }
     console.log(body);
   },
 };

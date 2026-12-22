@@ -72,7 +72,7 @@ The aggregated blocklist includes:
 
 ## Built this version with
 
-- **Frontend**: Next.js 14, React, TypeScript, Tailwind CSS
+- **Frontend**: Next.js 15, React, TypeScript, Tailwind CSS
 - **Backend**: Next.js API Routes
 - **Database**: MongoDB (caching & blocklist storage)
 - **APIs**: Google Safe Browsing, VirusTotal
