@@ -67,7 +67,8 @@ export function reasonFor({ report }: AnalysisResult): string {
     return `Flagged by Google${threats ? ` for ${threats}` : ""}`;
   }
   if (vt?.total) {
-    return `${vt.positives || "None"} of ${vt.total} VirusTotal scanners flagged it`;
+    const found = `${vt.positives || "None"} of ${vt.total} VirusTotal scanners flagged it`;
+    return vt.positives === 1 ? `${found}, which is often a false alarm` : found;
   }
   const vtAnswer = !vt?.error
     ? "has no result for it"

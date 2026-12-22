@@ -1,14 +1,14 @@
 import type { Db } from "mongodb";
-import type { AnalysisResult } from "./analysis";
-import { blocklistEntries, linkKey } from "./links";
+import type { AnalysisResult } from "./analysis.ts";
+import { blocklistEntries, linkKey } from "./links.ts";
 
 const CACHE_COLLECTION = "url_analysis_cache";
 const SUBMISSIONS_COLLECTION = "user_submissions";
 const BLOCKLIST_COLLECTION = "source_blocklists";
 const BLOCKED_LINKS_COLLECTION = "blocked_links";
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
-// Results saved before version 2 could say "Safe" when the checks had failed
-const CACHE_VERSION = 2;
+// Raise this when the verdict rules change, so older saved results aren't reused
+const CACHE_VERSION = 3;
 
 function onRecord(url: string, source: string): AnalysisResult {
   return {
@@ -91,10 +91,11 @@ export function judge(
   let verdict = "Safe";
   if (google.isMalicious || positives > 5) {
     verdict = "Malicious";
-  } else if (positives > 0) {
+  } else if (positives > 1) {
+    // One flag alone is usually a false alarm, so it takes two
     verdict = "Suspicious";
-  } else if (google.error && virusTotal?.error) {
-    // Nothing checked the link, so it can't be called safe
+  } else if (google.error && !virusTotal?.total) {
+    // Google didn't answer and VirusTotal has nothing on the link, so it can't be called safe
     verdict = "Unknown";
   }
 

@@ -24,6 +24,9 @@ const WORDS = {
   },
 };
 
+const ONE_FLAG_ADVICE =
+  "One VirusTotal scanner flagged this link and no other source we heard from did. That is often a false alarm, but a new scam can start out the same way, so check the name below is the site you expected.";
+
 function Check({ name, flagged, children }: { name: string; flagged?: boolean; children: ReactNode }) {
   return (
     <div className="grid gap-x-8 gap-y-1 py-4 sm:grid-cols-[14rem_1fr]">
@@ -65,6 +68,7 @@ export default function Verdict({ result, children }: VerdictProps) {
   const tone = toneOf(result.verdict);
   const { title, advice } = WORDS[tone];
   const { googleSafeBrowsing: google, virusTotal: vt, internalBlock } = result.report;
+  const oneFlag = tone === "safe" && vt?.positives === 1;
   const reported = internalBlock?.source === "User Submission";
   const skipped = "Not needed, the link was already on record";
   const threats = threatNames(google?.threatTypes);
@@ -78,7 +82,7 @@ export default function Verdict({ result, children }: VerdictProps) {
       >
         {title}
       </h2>
-      <p className="mt-5 max-w-[58ch] text-xl leading-relaxed">{advice}</p>
+      <p className="mt-5 max-w-[58ch] text-xl leading-relaxed">{oneFlag ? ONE_FLAG_ADVICE : advice}</p>
 
       <div className="mt-12">{children}</div>
 
