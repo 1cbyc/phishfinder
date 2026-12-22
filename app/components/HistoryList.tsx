@@ -20,9 +20,14 @@ export default function HistoryList() {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [confirming, setConfirming] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const removed = useRef(new Set<string>());
 
   useEffect(() => {
-    const load = () => setEntries(readHistory());
+    const load = () => {
+      const saved = readHistory();
+      saved.forEach((entry) => removed.current.delete(entry.result.url));
+      setEntries(saved);
+    };
     load();
     window.addEventListener("storage", load); // changed in another tab
     return () => window.removeEventListener("storage", load);
@@ -30,21 +35,27 @@ export default function HistoryList() {
 
   if (!entries) return null;
 
-  // Kept in place, so the row doesn't jump away from the person who clicked it
-  const update = (result: AnalysisResult) =>
+  const update = (result: AnalysisResult) => {
+    // The check was still running when the link was removed, and saved it again
+    if (removed.current.has(result.url)) return removeFromHistory(result.url);
+    // Kept in place, so the row doesn't jump away from the person who clicked it
     setEntries(
-      entries.map((entry) =>
-        entry.result.url === result.url ? { checkedAt: new Date().toISOString(), result } : entry,
-      ),
+      (current) =>
+        current?.map((entry) =>
+          entry.result.url === result.url ? { checkedAt: new Date().toISOString(), result } : entry,
+        ) ?? null,
     );
+  };
 
   const remove = (url: string) => {
+    removed.current.add(url);
     removeFromHistory(url);
-    setEntries(entries.filter((entry) => entry.result.url !== url));
+    setEntries((current) => current?.filter((entry) => entry.result.url !== url) ?? null);
     headingRef.current?.focus();
   };
 
   const clear = () => {
+    entries.forEach((entry) => removed.current.add(entry.result.url));
     clearHistory();
     setEntries([]);
     setConfirming(false);

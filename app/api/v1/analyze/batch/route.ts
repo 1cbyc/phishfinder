@@ -55,8 +55,6 @@ export async function POST(request: Request) {
         found.set(url, judge(url, google[i], { positives: 0, total: 0, error: NOT_ASKED })),
       );
     }
-    await countVerdicts(db, [...found.values()].map((result) => result.verdict));
-
     // In the order they were sent
     const results: BatchItem[] = parsed.map((link, i) => {
       const result = link && found.get(link.href);
@@ -64,6 +62,7 @@ export async function POST(request: Request) {
         ? { input: inputs[i], result }
         : { input: inputs[i], error: "That doesn't look like a web address." };
     });
+    await countVerdicts(db, results.flatMap((item) => (item.result ? [item.result.verdict] : [])));
     return NextResponse.json({ results });
   } catch (error) {
     console.error("Error in batch analyze endpoint:", error);
