@@ -10,9 +10,16 @@ interface Env {
 
 const worker = {
   async fetch(request: Request, env: Env, ctx: unknown): Promise<Response> {
+    const url = new URL(request.url);
+    // Only Cloudflare adds cf-ray, so local development stays on http.
+    if (url.protocol === "http:" && request.headers.has("cf-ray")) {
+      url.protocol = "https:";
+      return Response.redirect(url.href, 308);
+    }
+
     // The export can be 70 MB. Next.js would buffer it, so serve it directly
     // and let the client's download speed set the pace.
-    if (request.method === "GET" && new URL(request.url).pathname === "/api/v1/blocklist") {
+    if (request.method === "GET" && url.pathname === "/api/v1/blocklist") {
       return exportBlocklist(request);
     }
     return handler.fetch(request, env, ctx);
