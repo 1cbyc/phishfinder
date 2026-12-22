@@ -3,7 +3,7 @@ import type { MongoClient } from "mongodb";
 import { connectToMongo } from "@/lib/mongodb";
 import { checkGoogleSafeBrowsing } from "@/lib/googleSafeBrowsing";
 import { checkVirusTotal } from "@/lib/virusTotal";
-import { blockableDomains, linkKey, parseLink } from "@/lib/links";
+import { blocklistEntries, linkKey, parseLink } from "@/lib/links";
 import { overLimit } from "@/lib/rateLimit";
 
 const DB_NAME = process.env.DB_NAME || "phishdetect";
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     const [blockedDomain, blockedLink] = await Promise.all([
       db
         .collection(BLOCKLIST_COLLECTION)
-        .findOne({ domain: { $in: blockableDomains(link.hostname) } }),
+        .findOne({ domain: { $in: blocklistEntries(link) } }),
       db.collection(BLOCKED_LINKS_COLLECTION).findOne({ link: linkKey(link) }),
     ]);
     const blocked = blockedDomain ?? blockedLink;
