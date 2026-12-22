@@ -1,17 +1,29 @@
 import { NextResponse, NextRequest } from 'next/server';
 import type { MongoClient } from 'mongodb';
 import { connectToMongo } from '@/lib/mongodb';
+import { isSharedHost, linkKey, normalizeDomain, parseLink } from '@/lib/links';
+import { RATE_LIMIT_COLLECTION } from '@/lib/rateLimit';
 import axios from 'axios';
 
 const DB_NAME = process.env.DB_NAME || 'phishdetect';
 const COLLECTION_NAME = 'source_blocklists';
+const LINKS_COLLECTION_NAME = 'blocked_links';
 const BULK_WRITE_SIZE = 2000;
 
-const normalizeDomain = (domain: string): string => {
-  return domain.toLowerCase().trim().replace(/^www\./, '');
-};
+interface BlocklistSource {
+  name: string;
+  url: string;
+  parser: (data: any) => string[];
+  /** Phishing links on shared hosts, which can't be blocked by domain. */
+  links?: (data: any) => string[];
+}
 
-const blocklistSources = [
+const parseLinkFeed = (data: any): URL[] =>
+  typeof data === 'string'
+    ? data.split('\n').map(line => parseLink(line)).filter((url): url is URL => url !== null)
+    : [];
+
+const blocklistSources: BlocklistSource[] = [
   {
     name: 'MetaMask',
     url: 'https://raw.githubusercontent.com/MetaMask/eth-phishing-detect/main/src/config.json',
@@ -65,23 +77,11 @@ const blocklistSources = [
   {
     name: 'OpenPhish',
     url: 'https://openphish.com/feed.txt',
-    parser: (data: string): string[] => {
-      if (typeof data !== 'string') return [];
-      const lines = data.split('\n');
-      const domains: string[] = [];
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed && (trimmed.startsWith('http://') || trimmed.startsWith('https://'))) {
-          try {
-            const url = new URL(trimmed);
-            domains.push(normalizeDomain(url.hostname));
-          } catch (e) {
-            continue;
-          }
-        }
-      }
-      return [...new Set(domains)];
-    },
+    parser: data =>
+      parseLinkFeed(data)
+        .filter(url => !isSharedHost(url.hostname))
+        .map(url => normalizeDomain(url.hostname)),
+    links: data => parseLinkFeed(data).filter(url => isSharedHost(url.hostname)).map(linkKey),
   },
 ];
 
@@ -100,6 +100,12 @@ export async function GET(request: NextRequest) {
     const db = mongoClient.db(DB_NAME);
     const collection = db.collection(COLLECTION_NAME);
 
+    // Lets MongoDB delete rate limit counters once their window has passed
+    await db
+      .collection(RATE_LIMIT_COLLECTION)
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await db.collection(LINKS_COLLECTION_NAME).createIndex({ link: 1 }, { unique: true });
+
     let totalDomainsAdded = 0;
     const summary = [];
 
@@ -115,6 +121,25 @@ export async function GET(request: NextRequest) {
           },
           validateStatus: (status) => status < 500,
         });
+        const links = [...new Set(source.links?.(response.data) ?? [])];
+        if (links.length > 0) {
+          const now = new Date();
+          await db.collection(LINKS_COLLECTION_NAME).bulkWrite(
+            links.map(link => ({
+              updateOne: {
+                filter: { link },
+                update: {
+                  $setOnInsert: { link, createdAt: now },
+                  $addToSet: { sources: source.name },
+                  $set: { updatedAt: now },
+                },
+                upsert: true,
+              },
+            })),
+            { ordered: false },
+          );
+        }
+
         const domains = source.parser(response.data);
 
         if (!Array.isArray(domains) || domains.length === 0) {
@@ -159,6 +184,7 @@ export async function GET(request: NextRequest) {
           domains_found: uniqueDomains.length,
           new_domains_added: domainsAdded,
           total_processed: uniqueDomains.length,
+          links_found: links.length,
         });
       } catch (error: any) {
         console.error(`Failed to process source ${source.name}:`, error.message);

@@ -3,56 +3,56 @@ import type { MongoClient } from "mongodb";
 import { connectToMongo } from "@/lib/mongodb";
 import { checkGoogleSafeBrowsing } from "@/lib/googleSafeBrowsing";
 import { checkVirusTotal } from "@/lib/virusTotal";
+import { blockableDomains, linkKey, parseLink } from "@/lib/links";
+import { overLimit } from "@/lib/rateLimit";
 
 const DB_NAME = process.env.DB_NAME || "phishdetect";
 const CACHE_COLLECTION = "url_analysis_cache";
 const SUBMISSIONS_COLLECTION = "user_submissions";
 const BLOCKLIST_COLLECTION = "source_blocklists";
+const BLOCKED_LINKS_COLLECTION = "blocked_links";
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-/**
- * Extracts the hostname from a given URL for blocklist checking.
- * @param url The URL to parse.
- * @returns The hostname or null if the URL is invalid.
- */
-const getDomain = (url: string): string | null => {
-  try {
-    let hostname = new URL(url).hostname;
-    // Remove "www." prefix to standardize the domain
-    return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
-  } catch (error) {
-    console.error(`Could not parse domain from URL: ${url}`, error);
-    return null;
-  }
-};
+// Per visitor. The daily limit covers only scans that use the Google and
+// VirusTotal quotas, which every visitor shares.
+const SCANS_PER_MINUTE = 20;
+const LIVE_SCANS_PER_DAY = 100;
+
 
 export async function POST(request: Request) {
   let mongoClient: MongoClient | undefined;
   try {
     const body = await request.json();
-    let { url } = body;
 
-    if (!url || typeof url !== "string") {
+    if (!body.url || typeof body.url !== "string") {
       return NextResponse.json(
         { error: "URL is required and must be a string." },
         { status: 400 },
       );
     }
 
-    // Ensure URL has a protocol for accurate parsing and API calls
-    if (!url.startsWith("http://") && !url.startsWith("https://")) {
-      url = "http://" + url;
+    const link = parseLink(body.url);
+    if (!link) {
+      return NextResponse.json(
+        { error: "That doesn't look like a web address." },
+        { status: 400 },
+      );
     }
+    const url = link.href;
 
     mongoClient = await connectToMongo();
     const db = mongoClient.db(DB_NAME);
 
+    const tooManyScans = await overLimit(db, request, "scan", SCANS_PER_MINUTE, 60);
+    if (tooManyScans) return tooManyScans;
+
     // --- 1. Check Internal Intelligence First ---
 
-    // Check #1: User-submitted malicious URLs
+    // Check #1: User-submitted URLs, only once someone has reviewed them.
+    // Anyone can send a report, so an unreviewed one must not affect the verdict.
     const userSubmission = await db
       .collection(SUBMISSIONS_COLLECTION)
-      .findOne({ url });
+      .findOne({ url, status: "confirmed" });
     if (userSubmission) {
       console.log(`Malicious URL identified from user submissions: ${url}`);
       return NextResponse.json({
@@ -66,34 +66,29 @@ export async function POST(request: Request) {
       });
     }
 
-    // Check #2: Curated source blocklists (by domain)
-    const domain = getDomain(url);
-    if (domain) {
-      const blockedDomain = await db
+    // Check #2: Curated source blocklists, by domain and by exact link
+    const [blockedDomain, blockedLink] = await Promise.all([
+      db
         .collection(BLOCKLIST_COLLECTION)
-        .findOne({ domain });
-      if (blockedDomain) {
-        // Handle both legacy structure (source as string) and new structure (sources as array)
-        const sources = Array.isArray(blockedDomain.sources) 
-          ? blockedDomain.sources 
-          : [blockedDomain.source || 'Unknown'];
-        
-        console.log(
-          `Malicious domain identified from source blocklist: ${domain}`,
-        );
-        return NextResponse.json({
-          url,
-          verdict: "Malicious",
-          source: `Blocklist (${sources.join(', ')})`,
-          scannedAt: new Date().toISOString(),
-          report: {
-            internalBlock: {
-              isMalicious: true,
-              source: `Blocklist (${sources.join(', ')})`,
-            },
-          },
-        });
-      }
+        .findOne({ domain: { $in: blockableDomains(link.hostname) } }),
+      db.collection(BLOCKED_LINKS_COLLECTION).findOne({ link: linkKey(link) }),
+    ]);
+    const blocked = blockedDomain ?? blockedLink;
+    if (blocked) {
+      // Handle both legacy structure (source as string) and new structure (sources as array)
+      const sources = Array.isArray(blocked.sources)
+        ? blocked.sources
+        : [blocked.source || "Unknown"];
+      const source = `Blocklist (${sources.join(", ")})`;
+
+      console.log(`Malicious URL identified from source blocklist: ${url}`);
+      return NextResponse.json({
+        url,
+        verdict: "Malicious",
+        source,
+        scannedAt: new Date().toISOString(),
+        report: { internalBlock: { isMalicious: true, source } },
+      });
     }
 
     // --- 2. Check for a fresh, cached result from external APIs ---
@@ -113,6 +108,15 @@ export async function POST(request: Request) {
       }
     }
 
+    const tooManyLiveScans = await overLimit(
+      db,
+      request,
+      "live-scan",
+      LIVE_SCANS_PER_DAY,
+      24 * 60 * 60,
+    );
+    if (tooManyLiveScans) return tooManyLiveScans;
+
     console.log(`Performing live analysis for: ${url}`);
 
     // --- 3. Perform Live Analysis (Cache Miss) ---
@@ -128,7 +132,9 @@ export async function POST(request: Request) {
     const virusTotalReport =
       virusTotalResult.status === "fulfilled"
         ? virusTotalResult.value
-        : { isMalicious: false, positives: 0, total: 0, error: "Check failed" };
+        : { positives: 0, total: 0, error: "Check failed" };
+    const googleFailed = !!googleReport.error;
+    const virusTotalFailed = !!virusTotalReport?.error;
 
     // --- 4. Aggregate Results for a Final Verdict ---
     let finalVerdict = "Safe";
@@ -136,6 +142,9 @@ export async function POST(request: Request) {
       finalVerdict = "Malicious";
     } else if (virusTotalReport && virusTotalReport.positives > 0) {
       finalVerdict = "Suspicious";
+    } else if (googleFailed && virusTotalFailed) {
+      // Nothing checked the link, so it can't be called safe
+      finalVerdict = "Unknown";
     }
 
     const report = {
@@ -151,18 +160,20 @@ export async function POST(request: Request) {
       report,
     };
 
-    // --- 5. Store the new result in the cache ---
-    await cacheCollection.updateOne(
-      { url: url },
-      {
-        $set: {
-          full_report: responsePayload,
-          last_scanned_at: new Date(responsePayload.scannedAt),
+    // --- 5. Cache the result, unless a check failed and should be retried ---
+    if (!googleFailed && !virusTotalFailed) {
+      await cacheCollection.updateOne(
+        { url },
+        {
+          $set: {
+            full_report: responsePayload,
+            last_scanned_at: new Date(responsePayload.scannedAt),
+          },
         },
-      },
-      { upsert: true },
-    );
-    console.log(`Successfully cached result for: ${url}`);
+        { upsert: true },
+      );
+      console.log(`Successfully cached result for: ${url}`);
+    }
 
     // --- 6. Return the live analysis result ---
     return NextResponse.json(responsePayload);
