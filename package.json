@@ -20,7 +20,8 @@
     "mongodb": "^7.10.1",
     "next": "^15.5.31",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "tldts": "^7.6.10"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
