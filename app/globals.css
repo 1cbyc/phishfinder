@@ -286,8 +286,6 @@ body {
   background: color-mix(in oklab, var(--water), black 58%);
 }
 
-/* ---------- Footer ---------- */
-
 .hook {
   position: absolute;
   top: 0;
