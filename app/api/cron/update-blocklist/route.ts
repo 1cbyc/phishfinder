@@ -20,17 +20,10 @@ const blocklistSources = [
       if (Array.isArray(data)) {
         domains = data.map(d => typeof d === 'string' ? d : String(d));
       } else if (typeof data === 'object') {
-        if (data.toleratedOrigins && Array.isArray(data.toleratedOrigins)) {
-          domains = data.toleratedOrigins;
-        }
-        if (data.whitelist && Array.isArray(data.whitelist)) {
-          domains = [...domains, ...data.whitelist];
-        }
+        // Only `blacklist` holds phishing domains. `whitelist`, `fuzzylist` and
+        // `toleratedOrigins` are legitimate sites, so they must never be imported.
         if (data.blacklist && Array.isArray(data.blacklist)) {
-          domains = [...domains, ...data.blacklist];
-        }
-        if (data.fuzzylist && Array.isArray(data.fuzzylist)) {
-          domains = [...domains, ...data.fuzzylist];
+          domains = data.blacklist;
         }
       }
       
