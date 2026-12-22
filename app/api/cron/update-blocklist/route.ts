@@ -1,7 +1,7 @@
 import { NextResponse, NextRequest } from 'next/server';
 import type { MongoClient } from 'mongodb';
 import { connectToMongo } from '@/lib/mongodb';
-import { isSharedHost, linkKey, normalizeDomain, parseLink } from '@/lib/links';
+import { isPageOnSharedHost, isSharedHost, linkKey, normalizeDomain, parseLink } from '@/lib/links';
 import { RATE_LIMIT_COLLECTION } from '@/lib/rateLimit';
 import axios from 'axios';
 
@@ -81,7 +81,7 @@ const blocklistSources: BlocklistSource[] = [
       parseLinkFeed(data)
         .filter(url => !isSharedHost(url.hostname))
         .map(url => normalizeDomain(url.hostname)),
-    links: data => parseLinkFeed(data).filter(url => isSharedHost(url.hostname)).map(linkKey),
+    links: data => parseLinkFeed(data).filter(isPageOnSharedHost).map(linkKey),
   },
 ];
 
