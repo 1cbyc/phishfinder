@@ -1,11 +1,18 @@
 import axios from "axios";
 
-export async function checkGoogleSafeBrowsing(url: string) {
+interface SafeBrowsingReport {
+  isMalicious: boolean;
+  threatTypes: string[];
+  /** Set when the check didn't run, so `isMalicious: false` means nothing. */
+  error?: string;
+}
+
+export async function checkGoogleSafeBrowsing(url: string): Promise<SafeBrowsingReport> {
   try {
     const apiKey = process.env.GOOGLE_SAFE_BROWSING_API_KEY;
     if (!apiKey) {
       console.warn("Google Safe Browsing API key not configured");
-      return { isMalicious: false, threatTypes: [] };
+      return { isMalicious: false, threatTypes: [], error: "Not configured" };
     }
 
     const response = await axios.post(
@@ -34,6 +41,6 @@ export async function checkGoogleSafeBrowsing(url: string) {
     };
   } catch (error: any) {
     console.error("Google Safe Browsing error:", error.message);
-    return { isMalicious: false, threatTypes: [] };
+    return { isMalicious: false, threatTypes: [], error: "Check failed" };
   }
 }
