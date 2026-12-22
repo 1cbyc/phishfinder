@@ -43,7 +43,9 @@ export async function checkVirusTotal(url: string): Promise<VirusTotalReport | n
         scanDate: data.scan_date,
       };
     }
-    return null;
+    if (data.response_code === 0) return null;
+    // -2 means a scan is still queued
+    return { positives: 0, total: 0, error: 'Not ready' };
   } catch (error: any) {
     console.error('VirusTotal error:', error.message);
     return { positives: 0, total: 0, error: 'Check failed' };
