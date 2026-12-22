@@ -20,8 +20,9 @@ const SHARED_HOSTS = new Set([
   "forms.gle", "forms.office.com", "github.com", "jotform.com", "medium.com", "notion.so",
   "script.google.com", "sites.google.com", "storage.googleapis.com", "typeform.com",
   "wix.com",
-  // File gateways
-  "dweb.link", "ipfs.io",
+  // File gateways and hosting
+  "arweave.net", "dweb.link", "ipfs.io", "name.com", "s3.us-east-005.backblazeb2.com",
+  "temporary.site",
   // Messaging and social
   "discord.com", "discord.gg", "facebook.com", "instagram.com", "linkedin.com", "t.me",
   "telegra.ph", "wa.me", "x.com", "youtube.com",
@@ -65,16 +66,31 @@ export function blockableDomains(hostname: string): string[] {
   if (isIp) return [host];
   if (!domain) return [];
 
-  const names: string[] = [];
-  for (let name = host; name.length >= domain.length; name = name.slice(name.indexOf(".") + 1)) {
-    if (!SHARED_HOSTS.has(name)) names.push(name);
-    if (name === domain) break;
-  }
-  return names;
+  // Counts labels instead of searching for `domain`, so it always ends
+  const labels = host.split(".");
+  const parents = labels.length - domain.split(".").length;
+  return Array.from({ length: Math.max(0, parents) + 1 }, (_, i) => labels.slice(i).join(".")).filter(
+    (name) => !SHARED_HOSTS.has(name),
+  );
 }
 
 /** Identifies a link regardless of http or https, "www." and a final slash. */
 export function linkKey(url: URL): string {
   const port = url.port ? `:${url.port}` : "";
   return `${normalizeDomain(url.hostname)}${port}${url.pathname.replace(/\/+$/, "")}${url.search}`;
+}
+
+const isHomePage = (url: URL): boolean => url.pathname === "/" && !url.search;
+
+/** A shared service's own home page is never phishing, so it is left out. */
+export const isPageOnSharedHost = (url: URL): boolean =>
+  isSharedHost(url.hostname) && !isHomePage(url);
+
+/**
+ * Everything in the domain blocklist that would block this link. MetaMask also
+ * lists single pages, which are stored in lower case as host/path.
+ */
+export function blocklistEntries(url: URL): string[] {
+  const domains = blockableDomains(url.hostname);
+  return isHomePage(url) ? domains : [...domains, linkKey(url).toLowerCase()];
 }

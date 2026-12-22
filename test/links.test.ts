@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blockableDomains, isSharedHost, linkKey, parseLink } from "../lib/links.ts";
+import { blockableDomains, blocklistEntries, isPageOnSharedHost, isSharedHost, linkKey, parseLink } from "../lib/links.ts";
 
 const key = (link: string) => linkKey(parseLink(link)!);
 
@@ -21,6 +21,12 @@ test("blockableDomains includes parents down to the registered domain", () => {
   assert.deepEqual(blockableDomains("192.168.0.1"), ["192.168.0.1"]);
 });
 
+test("blockableDomains always ends, whatever the host looks like", () => {
+  for (const host of ["", ".", "com", "www.com", "a..com", ".evil.com", "evil.com/path", "evil.com:80", "x@evil.com", "[::1]", "-", "a_b.evil.com"]) {
+    assert.ok(blockableDomains(host).length <= 4, host);
+  }
+});
+
 test("shared services are never blocked as a whole", () => {
   assert.deepEqual(blockableDomains("bit.ly"), []);
   assert.deepEqual(blockableDomains("www.linktr.ee"), []);
@@ -32,4 +38,12 @@ test("linkKey ignores differences that lead to the same page", () => {
   assert.equal(key("http://bit.ly/abc/"), key("https://www.bit.ly/abc"));
   assert.notEqual(key("https://bit.ly/abc"), key("https://bit.ly/ABC"));
   assert.notEqual(key("https://bit.ly/a?x=1"), key("https://bit.ly/a?x=2"));
+});
+
+test("blocklistEntries matches single pages but not a shared home page", () => {
+  assert.deepEqual(blocklistEntries(parseLink("https://sites.google.com/view/Fake/home/")!), ["google.com", "sites.google.com/view/fake/home"]);
+  assert.deepEqual(blocklistEntries(parseLink("https://bit.ly")!), []);
+  assert.deepEqual(blocklistEntries(parseLink("https://a.evil.com/")!), ["a.evil.com", "evil.com"]);
+  assert.equal(isPageOnSharedHost(parseLink("https://bit.ly/")!), false);
+  assert.equal(isPageOnSharedHost(parseLink("https://bit.ly/abc")!), true);
 });
