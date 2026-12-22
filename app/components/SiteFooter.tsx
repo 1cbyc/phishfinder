@@ -9,31 +9,19 @@ export default function SiteFooter() {
         <circle cx="34" cy="101" r="5" strokeWidth="3" />
         <path d="M34 106v40a14 14 0 0 1-28 0v-14l9 10" strokeWidth="3.5" />
       </svg>
-      <div className="wrap py-14 sm:py-20">
-        <p className="max-w-[24ch] text-balance pr-14 text-2xl font-bold leading-snug sm:max-w-none sm:text-3xl">
-          Made by{" "}
-          <a className="footer-name" href="https://nsisong.com" target="_blank" rel="noopener noreferrer">
-            Isaac Emmanuel
-          </a>{" "}
-          at{" "}
-          <a className="footer-name" href="https://nsisonglabs.com" target="_blank" rel="noopener noreferrer">
-            Nsisong Labs
-          </a>
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-5">
-          <a
-            href="https://github.com/1cbyc/phishfinder"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="button-light gap-3"
-          >
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden="true">
-              <path d={GITHUB_MARK} />
-            </svg>
-            Star on GitHub
-          </a>
-          <p className="text-white/70">© 2023</p>
-        </div>
+      <div className="wrap flex flex-col items-start gap-x-6 gap-y-5 py-20 sm:flex-row sm:items-center">
+        <a
+          href="https://github.com/1cbyc/phishfinder"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="button-light gap-3"
+        >
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden="true">
+            <path d={GITHUB_MARK} />
+          </svg>
+          Star on GitHub
+        </a>
+        <p className="text-white/70">© 2023 PhishFinder</p>
       </div>
     </footer>
   );

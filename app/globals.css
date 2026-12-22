@@ -297,17 +297,6 @@ body {
   opacity: 0.55;
 }
 
-.footer-name {
-  text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.35);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-}
-
-.footer-name:hover {
-  text-decoration-color: currentColor;
-}
-
 @media (max-width: 40rem) {
   .scene {
     --float: 4.25rem;
