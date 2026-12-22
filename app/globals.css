@@ -272,6 +272,17 @@ body {
   background: color-mix(in oklab, var(--water), black 58%);
 }
 
+.hook {
+  position: absolute;
+  top: 0;
+  right: calc(var(--float-right) + var(--float) / 2 - 0.875rem);
+  width: 3rem;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
 @media (max-width: 40rem) {
   .scene {
     --float: 4.25rem;
