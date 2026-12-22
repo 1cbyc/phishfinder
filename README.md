@@ -57,7 +57,7 @@ Known phishing and malicious domains are immediately flagged as **Malicious** fr
 
 ---
 
-**You can use it via**: [phishfinder.pro](https://www.phishfinder.pro)
+**You can use it via**: [phishfinder.nsisong.com](https://phishfinder.nsisong.com)
 
 ## Current Coverage
 
