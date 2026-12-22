@@ -12,6 +12,8 @@ const SUBMISSIONS_COLLECTION = "user_submissions";
 const BLOCKLIST_COLLECTION = "source_blocklists";
 const BLOCKED_LINKS_COLLECTION = "blocked_links";
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+// Results saved before version 2 could say "Safe" when the checks had failed
+const CACHE_VERSION = 2;
 
 // Per visitor. The daily limit covers only scans that use the Google and
 // VirusTotal quotas, which every visitor shares.
@@ -24,7 +26,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    if (!body.url || typeof body.url !== "string") {
+    if (!body?.url || typeof body.url !== "string") {
       return NextResponse.json(
         { error: "URL is required and must be a string." },
         { status: 400 },
@@ -93,7 +95,7 @@ export async function POST(request: Request) {
 
     // --- 2. Check for a fresh, cached result from external APIs ---
     const cacheCollection = db.collection(CACHE_COLLECTION);
-    const cachedData = await cacheCollection.findOne({ url: url });
+    const cachedData = await cacheCollection.findOne({ url, version: CACHE_VERSION });
     if (cachedData) {
       const isCacheFresh =
         new Date().getTime() -
@@ -166,6 +168,7 @@ export async function POST(request: Request) {
         { url },
         {
           $set: {
+            version: CACHE_VERSION,
             full_report: responsePayload,
             last_scanned_at: new Date(responsePayload.scannedAt),
           },

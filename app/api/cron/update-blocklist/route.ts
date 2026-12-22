@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
-import type { MongoClient } from 'mongodb';
+import type { Collection, MongoClient } from 'mongodb';
 import { connectToMongo } from '@/lib/mongodb';
 import { isPageOnSharedHost, isSharedHost, linkKey, normalizeDomain, parseLink } from '@/lib/links';
 import { RATE_LIMIT_COLLECTION } from '@/lib/rateLimit';
@@ -9,6 +9,7 @@ const DB_NAME = process.env.DB_NAME || 'phishdetect';
 const COLLECTION_NAME = 'source_blocklists';
 const LINKS_COLLECTION_NAME = 'blocked_links';
 const BULK_WRITE_SIZE = 2000;
+const LINK_LIFETIME_SECONDS = 90 * 24 * 60 * 60;
 
 interface BlocklistSource {
   name: string;
@@ -85,6 +86,35 @@ const blocklistSources: BlocklistSource[] = [
   },
 ];
 
+/** Adds or refreshes entries in batches, and returns how many were new. */
+async function addEntries(
+  collection: Collection,
+  field: 'domain' | 'link',
+  values: string[],
+  source: string,
+): Promise<number> {
+  let added = 0;
+  for (let i = 0; i < values.length; i += BULK_WRITE_SIZE) {
+    const now = new Date();
+    const result = await collection.bulkWrite(
+      values.slice(i, i + BULK_WRITE_SIZE).map(value => ({
+        updateOne: {
+          filter: { [field]: value },
+          update: {
+            $setOnInsert: { createdAt: now },
+            $addToSet: { sources: source },
+            $set: { updatedAt: now },
+          },
+          upsert: true,
+        },
+      })),
+      { ordered: false },
+    );
+    added += result.upsertedCount;
+  }
+  return added;
+}
+
 export async function GET(request: NextRequest) {
   let mongoClient: MongoClient | undefined;
   // 1. Security check: the scheduled handler in custom-worker.ts sends CRON_SECRET
@@ -105,6 +135,10 @@ export async function GET(request: NextRequest) {
       .collection(RATE_LIMIT_COLLECTION)
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await db.collection(LINKS_COLLECTION_NAME).createIndex({ link: 1 }, { unique: true });
+    // OpenPhish only lists recent links, so forget one that hasn't been listed for a while
+    await db
+      .collection(LINKS_COLLECTION_NAME)
+      .createIndex({ updatedAt: 1 }, { expireAfterSeconds: LINK_LIFETIME_SECONDS });
 
     let totalDomainsAdded = 0;
     const summary = [];
@@ -122,23 +156,7 @@ export async function GET(request: NextRequest) {
           validateStatus: (status) => status < 500,
         });
         const links = [...new Set(source.links?.(response.data) ?? [])];
-        if (links.length > 0) {
-          const now = new Date();
-          await db.collection(LINKS_COLLECTION_NAME).bulkWrite(
-            links.map(link => ({
-              updateOne: {
-                filter: { link },
-                update: {
-                  $setOnInsert: { link, createdAt: now },
-                  $addToSet: { sources: source.name },
-                  $set: { updatedAt: now },
-                },
-                upsert: true,
-              },
-            })),
-            { ordered: false },
-          );
-        }
+        await addEntries(db.collection(LINKS_COLLECTION_NAME), 'link', links, source.name);
 
         const domains = source.parser(response.data);
 
@@ -148,7 +166,8 @@ export async function GET(request: NextRequest) {
             source: source.name,
             domains_found: 0,
             new_domains_added: 0,
-            warning: 'No valid domains parsed',
+            links_found: links.length,
+            ...(links.length === 0 && { warning: 'No valid domains parsed' }),
           });
           continue;
         }
@@ -156,25 +175,7 @@ export async function GET(request: NextRequest) {
         const uniqueDomains = [...new Set(domains)].filter(d => d && d.length > 0);
 
         // 3. Write to the database in batches
-        let domainsAdded = 0;
-        for (let i = 0; i < uniqueDomains.length; i += BULK_WRITE_SIZE) {
-          const now = new Date();
-          const result = await collection.bulkWrite(
-            uniqueDomains.slice(i, i + BULK_WRITE_SIZE).map(domain => ({
-              updateOne: {
-                filter: { domain },
-                update: {
-                  $setOnInsert: { domain, createdAt: now },
-                  $addToSet: { sources: source.name },
-                  $set: { updatedAt: now },
-                },
-                upsert: true,
-              },
-            })),
-            { ordered: false },
-          );
-          domainsAdded += result.upsertedCount;
-        }
+        const domainsAdded = await addEntries(collection, 'domain', uniqueDomains, source.name);
         totalDomainsAdded += domainsAdded;
 
         console.log(`Finished processing ${source.name}. Found ${uniqueDomains.length} domains, added ${domainsAdded} new ones.`);
