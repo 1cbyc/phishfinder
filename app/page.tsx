@@ -18,7 +18,7 @@ const checks = [
   {
     name: "VirusTotal",
     detail:
-      "Results from dozens of security scanners. One to five flags is suspicious, more than five is malicious.",
+      "Results from dozens of security scanners. Two to five flags is suspicious, more than five is malicious.",
   },
 ];
 
