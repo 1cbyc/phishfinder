@@ -57,7 +57,7 @@ Known phishing and malicious domains are immediately flagged as **Malicious** fr
 
 ---
 
-**You can use it via**: [phishfinder.pro](https://www.phishfinder.pro)
+**You can use it via**: [phishfinder.nsisong.com](https://phishfinder.nsisong.com)
 
 ## Current Coverage
 
@@ -72,11 +72,11 @@ The aggregated blocklist includes:
 
 ## Built this version with
 
-- **Frontend**: Next.js 14, React, TypeScript, Tailwind CSS
+- **Frontend**: Next.js 15, React, TypeScript, Tailwind CSS
 - **Backend**: Next.js API Routes
 - **Database**: MongoDB (caching & blocklist storage)
 - **APIs**: Google Safe Browsing, VirusTotal
-- **Deployment**: Vercel
+- **Deployment**: Cloudflare Workers (`npm run deploy`)
 - Archived the initial Python version from 2023
 
 ## Project Notes

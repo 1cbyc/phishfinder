@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import type { MongoClient } from "mongodb";
+import { connectToMongo } from "@/lib/mongodb";
 
 const DB_NAME = process.env.DB_NAME || 'phishdetect';
 const COLLECTION_NAME = 'user_submissions';
 
 export async function POST(request: Request) {
+  let mongoClient: MongoClient | undefined;
   try {
     const body = await request.json();
     const { url } = body;
@@ -22,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     // 2. Connect to the database
-    const mongoClient = await clientPromise;
+    mongoClient = await connectToMongo();
     const db = mongoClient.db(DB_NAME);
     const collection = db.collection(COLLECTION_NAME);
 
@@ -52,5 +54,7 @@ export async function POST(request: Request) {
       { error: "An internal server error occurred." },
       { status: 500 },
     );
+  } finally {
+    await mongoClient?.close();
   }
 }

@@ -60,3 +60,8 @@ phish_detect-2.0/src/*.model
 **/config.production.php
 **/secrets.json
 **/credentials.json
+
+# cloudflare
+/.open-next/
+/.wrangler/
+.dev.vars*
