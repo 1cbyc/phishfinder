@@ -18,10 +18,5 @@ def predict_url(url, model, label_encoders=None):
     
     For now, this serves as a placeholder until we implement proper feature extraction
     """
-    # TODO: Implement proper feature extraction from raw URL
-    # This would involve:
-    # - Parsing the URL to extract domain, path, etc.
-    # - Computing all the features (length, special chars, etc.)
-    # - Applying the same preprocessing pipeline
     
     return None, None

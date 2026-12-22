@@ -11,7 +11,6 @@ import numpy as np
 import os
 import sys
 
-# Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data_preprocessing import load_data, split_data
@@ -23,7 +22,6 @@ def train_model():
     print("PHISHING DETECTION MODEL TRAINING")
     print("=" * 60)
     
-    # Load data
     print("\n[1/5] Loading data...")
     try:
         features, target, urls = load_data()
@@ -34,7 +32,6 @@ def train_model():
         print(f"✗ Error loading data: {e}")
         return
     
-    # Split data
     print("\n[2/5] Splitting data...")
     try:
         X_train, X_test, y_train, y_test = split_data(features, target)
@@ -44,7 +41,6 @@ def train_model():
         print(f"✗ Error splitting data: {e}")
         return
     
-    # Preprocess features
     print("\n[3/5] Preprocessing features...")
     try:
         X_train_processed, X_test_processed, label_encoders = preprocess_features(X_train, X_test)
@@ -54,10 +50,8 @@ def train_model():
         print(f"✗ Error preprocessing: {e}")
         return
     
-    # Train model
     print("\n[4/5] Training model...")
     try:
-        # Using Random Forest for better performance
         model = RandomForestClassifier(
             n_estimators=100,
             max_depth=20,
@@ -71,7 +65,6 @@ def train_model():
         model.fit(X_train_processed, y_train)
         print("✓ Model trained successfully")
         
-        # Save model and label encoders
         joblib.dump(model, 'src/phish_detection_model.pkl')
         joblib.dump(label_encoders, 'src/label_encoders.pkl')
         print("✓ Model saved to src/phish_detection_model.pkl")
@@ -83,13 +76,11 @@ def train_model():
         traceback.print_exc()
         return
     
-    # Evaluate model
     print("\n[5/5] Evaluating model...")
     try:
         y_pred = model.predict(X_test_processed)
         y_proba = model.predict_proba(X_test_processed)
         
-        # Calculate metrics
         accuracy = accuracy_score(y_test, y_pred)
         precision = precision_score(y_test, y_pred, zero_division=0)
         recall = recall_score(y_test, y_pred, zero_division=0)
@@ -104,7 +95,6 @@ def train_model():
         print(f"F1 Score:  {f1 * 100:.2f}%")
         print(f"\n{'=' * 60}")
         
-        # Confusion matrix
         cm = confusion_matrix(y_test, y_pred)
         print("\nConfusion Matrix:")
         print(cm)
@@ -113,7 +103,6 @@ def train_model():
         print(f"  False Negatives:            {cm[1][0]}")
         print(f"  True Positives (Phishing):  {cm[1][1]}")
         
-        # Classification report
         print(f"\n{'=' * 60}")
         print("Classification Report:")
         print(f"{'=' * 60}")
