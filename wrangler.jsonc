@@ -14,6 +14,11 @@
       "service": "phishfinder"
     }
   ],
+  "routes": [
+    { "pattern": "phishfinder.nsisong.com", "custom_domain": true }
+  ],
+  // Keeps the workers.dev address on for testing.
+  "workers_dev": true,
   // Every request opens a MongoDB connection, so run next to the database.
   "placement": {
     "region": "aws:us-east-1"
