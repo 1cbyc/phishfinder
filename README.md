@@ -22,7 +22,7 @@ When a URL passes all security checks, you get a clear **Safe** verdict with det
 ![Safe URL Result](./screenshots/safe-url-1.png)
 
 ### Suspicious URL Detection
-URLs with some security concerns (1-5 VirusTotal positives) are flagged as **Suspicious** for your review.
+URLs with some security concerns (2-5 VirusTotal positives) are flagged as **Suspicious** for your review.
 
 ![Suspicious URL Result](./screenshots/suspicious-url-1.png)
 
