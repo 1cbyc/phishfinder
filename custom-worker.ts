@@ -29,8 +29,8 @@ const worker = {
     if (!response.ok) {
       throw new Error(`Blocklist update failed (${response.status}): ${body}`);
     }
-    const { summary } = JSON.parse(body) as { summary: { error?: string }[] };
-    if (summary.some((source) => source.error)) {
+    const { summary } = JSON.parse(body) as { summary: { error?: string; warning?: string }[] };
+    if (summary.some((source) => source.error || source.warning)) {
       throw new Error(`Some blocklist sources failed: ${body}`);
     }
     console.log(body);

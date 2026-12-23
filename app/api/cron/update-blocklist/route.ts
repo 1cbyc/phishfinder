@@ -1,7 +1,7 @@
 import { NextResponse, NextRequest } from 'next/server';
 import type { Collection, MongoClient } from 'mongodb';
 import { connectToMongo } from '@/lib/mongodb';
-import { isPageOnSharedHost, isSharedHost, linkKey, normalizeDomain, parseLink } from '@/lib/links';
+import { isPageOnSharedHost, isSharedHost, linkKey, normalizeDomain, parseHostsFile, parseLink } from '@/lib/links';
 import { RATE_LIMIT_COLLECTION } from '@/lib/rateLimit';
 import axios from 'axios';
 
@@ -52,29 +52,12 @@ const blocklistSources: BlocklistSource[] = [
   },
   {
     name: 'URLHaus',
-    url: 'https://urlhaus.abuse.ch/downloads/hostfile/',
-    parser: (data: string): string[] => {
-      if (typeof data !== 'string') return [];
-      const lines = data.split('\n');
-      const domains: string[] = [];
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed && !trimmed.startsWith('#') && trimmed.includes(' ')) {
-          const parts = trimmed.split(/\s+/);
-          if (parts.length >= 2) {
-            const domain = parts[1].trim();
-            if (domain) {
-              domains.push(normalizeDomain(domain));
-            }
-          }
-        }
-      }
-      return domains.filter(d => d.length > 0);
-    },
+    url: 'https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts-online.txt',
+    parser: parseHostsFile,
   },
   {
     name: 'OpenPhish',
-    url: 'https://openphish.com/feed.txt',
+    url: 'https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt',
     parser: data =>
       parseLinkFeed(data)
         .filter(url => !isSharedHost(url.hostname))
@@ -144,7 +127,6 @@ export async function GET(request: NextRequest) {
           headers: {
             'User-Agent': 'PhishFinder/1.0',
           },
-          validateStatus: (status) => status < 500,
         });
         const links = [...new Set(source.links?.(response.data) ?? [])];
         await addEntries(db.collection(LINKS_COLLECTION_NAME), 'link', links, source.name);

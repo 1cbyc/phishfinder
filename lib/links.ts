@@ -68,3 +68,15 @@ export function blocklistEntries(url: URL): string[] {
   const domains = blockableDomains(url.hostname);
   return isHomePage(url) ? domains : [...domains, linkKey(url).toLowerCase()];
 }
+
+const HOSTS_LINE = /^(?:0\.0\.0\.0|127\.0\.0\.1)\s+([^\s#]+)/;
+
+export function parseHostsFile(data: unknown): string[] {
+  if (typeof data !== "string") return [];
+  const domains = data.split("\n").flatMap((line) => {
+    const name = HOSTS_LINE.exec(line.trim())?.[1];
+    const url = name ? parseLink(name) : null;
+    return url && !isSharedHost(url.hostname) ? [normalizeDomain(url.hostname)] : [];
+  });
+  return [...new Set(domains)];
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blockableDomains, blocklistEntries, isPageOnSharedHost, isSharedHost, linkKey, parseLink } from "../lib/links.ts";
+import { blockableDomains, blocklistEntries, isPageOnSharedHost, isSharedHost, linkKey, parseHostsFile, parseLink } from "../lib/links.ts";
 
 const key = (link: string) => linkKey(parseLink(link)!);
 
@@ -46,4 +46,12 @@ test("blocklistEntries matches single pages but not a shared home page", () => {
   assert.deepEqual(blocklistEntries(parseLink("https://a.evil.com/")!), ["a.evil.com", "evil.com"]);
   assert.equal(isPageOnSharedHost(parseLink("https://bit.ly/")!), false);
   assert.equal(isPageOnSharedHost(parseLink("https://bit.ly/abc")!), true);
+});
+
+test("parseHostsFile keeps only real domains", () => {
+  const list = "# Title: list\n127.0.0.1\tlocalhost\n0.0.0.0 www.Evil.com\n0.0.0.0 a.evil.co.uk # note\r\n0.0.0.0 evil.com\n0.0.0.0 github.com";
+  assert.deepEqual(parseHostsFile(list), ["evil.com", "a.evil.co.uk"]);
+  const errorPage = "<html>\n<title>410 Gone</title>\nHTTP 410 gone: see https://contact.abuse.ch/\nretired on 21 October\nserver requested remove";
+  assert.deepEqual(parseHostsFile(errorPage), []);
+  assert.deepEqual(parseHostsFile({}), []);
 });
