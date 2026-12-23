@@ -57,7 +57,7 @@ const blocklistSources: BlocklistSource[] = [
   },
   {
     name: 'OpenPhish',
-    url: 'https://openphish.com/feed.txt',
+    url: 'https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt',
     parser: data =>
       parseLinkFeed(data)
         .filter(url => !isSharedHost(url.hostname))
